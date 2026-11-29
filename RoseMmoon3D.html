@@ -550,14 +550,10 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
   ridge("z",0,34,80,-115,115,8);
   ridge("z",0,-94,-140,-115,115,11);
  }
- // Keep a wide, completely empty buffer around the road and both sidewalk bands.
- // All new scenery begins well beyond the outer sidewalk edge (about 20+ units away).
- for(let i=0;i<6;i++){let z=-82+i*21;tree(-84-Math.random()*2,z,.8+Math.random()*.55);tree(84+Math.random()*2,z,.8+Math.random()*.55)}
- for(let i=0;i<6;i++){let x=-70+i*28;tree(x,-112-Math.random()*2,.8+Math.random()*.55);tree(x,52+Math.random()*2,.8+Math.random()*.55)}
- // Distant meadow flower beds stay in the outer landscape, never beside the road.
- for(const sx of [-1,1])for(const z of [-94,-68,-42,-16,10,34])flowerPatch(sx*88,z,12,2.8,.13);
- for(const z of [-116,56])for(let x=-72;x<=72;x+=24)flowerPatch(x,z,10,2.6,.13);
- // The main tunnel hill is intentionally preserved.
+ // No trees, bushes, shrubs or flower beds beneath or in front of the mountain ridges.
+ // Keep the surrounding hill slopes completely clear; preserve the mountain geometry
+ // and the separate main tunnel hill.
+
 }
 
 // Small ornamental garden props replaced by natural perimeter scenery.
