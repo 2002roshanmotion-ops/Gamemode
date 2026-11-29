@@ -632,12 +632,12 @@ function streetLamp(x,z){let pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,
  // Shop-front strip planters and decorative flowers removed; keep the original pink ground clear.
  
  // Flower beds at the foot of the gate pillars, plus a pink garland under the gate beam and lanterns on top.
- for(const sx of [-1,1])flowerPatch(sx*6.4,-48.4,7,.7,.12);
+ // Gate-side flower beds removed to keep the tunnel approach clear.
  const garlandMat=M(0xffffff,.8);
  inst(new THREE.IcosahedronGeometry(.13,0),garlandMat,Array.from({length:19},(_,k)=>({x:-8.1+k*.9,y:8.75-Math.sin(k/18*Math.PI)*.22,z:-48.2,c:pick(flowerColors)})));
  for(const gx of [-9,9]){ball(.3,lanternMat,gx,11.1,-49,1,1.2,1)}
  // Small pink hedges either side of the gate approach.
- for(const sx of [-1,1])for(let z=-52;z>-58;z-=1.6)plantShrub(sx*6.2,0,z,.85);
+ // Tunnel-approach shrubs removed; keep both sides of the road clear.
  flushPlants();   // build every planted item (verge trees, flowers, grass, hill and tunnel plants) as instanced meshes
 }
 function detailedBuilding(x,z,w,h,d,color,style=0){
