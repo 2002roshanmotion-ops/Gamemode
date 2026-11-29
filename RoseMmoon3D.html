@@ -141,6 +141,27 @@ function makeShopInterior(cx,cz,w,d,floorColor){
   block(.28,.12,4.35,trim,cx+side*(w/2-1.0),2.5,cz);
   for(let k=0;k<3;k++)block(.24,.08,3.9,trim,cx+side*(w/2-1.0),.65+k*.72,cz);
  }
+ // Fill the high, blank interior walls with elegant pink-and-gold framed wall panels.
+ const wallPanel=M(0xffd9ed,.4),panelShadow=M(0xb85c91,.65),ivory=M(0xfff5fa,.45);
+ const backZ=cz-d/2+.43;
+ block(7.2,.16,.12,trim,cx,8.0,backZ);
+ block(6.85,1.72,.08,panelShadow,cx,8.0,backZ+.08);
+ block(6.55,1.48,.06,wallPanel,cx,8.0,backZ+.13);
+ block(5.95,.055,.07,trim,cx,8.63,backZ+.18);
+ block(5.95,.055,.07,trim,cx,7.37,backZ+.18);
+ // Decorative central rose medallion: layered petals and a pearl centre.
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;ball(.17,wallPanel,cx+Math.cos(a)*.32,8.0+Math.sin(a)*.32,backZ+.24,.75,1.1,.45)}
+ ball(.13,gold,cx,8.0,backZ+.31,.8,.8,.5);ball(.075,ivory,cx,8.0,backZ+.36,.8,.8,.5);
+ // Matching framed panels on the upper side walls, spaced symmetrically.
+ for(const side of [-1,1]){
+  const x=cx+side*(w/2-.38);
+  for(const zz of [cz-1.65,cz+1.65]){
+   block(.12,1.65,1.25,trim,x,7.65,zz);
+   block(.08,1.42,1.02,panelShadow,x-side*.08,7.65,zz);
+   block(.06,1.26,.86,wallPanel,x-side*.13,7.65,zz);
+   block(.07,.09,.7,gold,x-side*.17,7.65,zz);
+  }
+ }
  // A central welcome/display island, positioned deeper inside, away from the entrance.
  block(3.3,.85,1.2,shelfMat,cx,0.62,cz-1.5);
  block(3.35,.08,1.25,trim,cx,1.08,cz-1.5);
