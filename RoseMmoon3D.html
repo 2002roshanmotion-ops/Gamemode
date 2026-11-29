@@ -1095,6 +1095,33 @@ const loopPathPoints=[
 ].map(p=>new THREE.Vector3(...p));
 const trafficLoop=new THREE.CatmullRomCurve3(loopPathPoints,true,'centripetal');
 const trafficLoopLength=trafficLoop.getLength();
+// Two marked pedestrian crossings across the centre boulevard.
+const pedestrianCrossings=[{z:8,offset:0},{z:-68,offset:9}];
+function pedestrianWalkOpen(crossing,now){return ((now/1000+crossing.offset)%18)>=12;}
+const trafficSignalMaterials=[];
+function buildCrossing(crossing){
+ const z=crossing.z;
+ for(let i=-4;i<=4;i++){
+  const stripe=new THREE.Mesh(new THREE.PlaneGeometry(.72,.72),new THREE.MeshStandardMaterial({color:0xfaf7f7,roughness:.82}));
+  stripe.rotation.x=-Math.PI/2;stripe.position.set(i*1.02,.205,z);stripe.receiveShadow=true;scene.add(stripe);
+ }
+ for(const side of [-1,1]){
+  const x=side*6.5,pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,4.1,10),trimMat);pole.position.set(x,2.05,z);scene.add(pole);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(.62,1.35,.42),trimMat);head.position.set(x,3.85,z);scene.add(head);
+  const red=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),new THREE.MeshStandardMaterial({color:0x551010,emissive:0x330000}));
+  const green=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),new THREE.MeshStandardMaterial({color:0x103d18,emissive:0x001a00}));
+  red.position.set(x,4.12,z+.23);green.position.set(x,3.58,z+.23);scene.add(red,green);
+  trafficSignalMaterials.push({crossing,red:red.material,green:green.material});
+ }
+}
+pedestrianCrossings.forEach(buildCrossing);
+function updateCrossingSignals(now){
+ trafficSignalMaterials.forEach(signal=>{
+  const walk=pedestrianWalkOpen(signal.crossing,now);
+  signal.red.emissive.setHex(walk?0x330000:0xff1600);signal.red.color.setHex(walk?0x551010:0xff3030);
+  signal.green.emissive.setHex(walk?0x16ff35:0x001a00);signal.green.color.setHex(walk?0x42ff68:0x103d18);
+ });
+}
 for(let i=0;i<6;i++){
  const car=makeCityCar(trafficColors[i][0],trafficColors[i][1]);
  car.scale.setScalar(1.08);scene.add(car);
@@ -1107,6 +1134,7 @@ for(let i=0;i<2;i++){
  cityTraffic.push({group:car,kind:'straight',progress:i*.5,cruise:6.5+Math.random()*2.8,speedNow:0,stopTimer:0,nextStop:12+Math.random()*22,lane:i===0?-1.75:1.75,direction:i===0?1:-1});
 }
 function updateCityTraffic(dt,now){
+ updateCrossingSignals(now);
  for(const item of cityTraffic){
   const car=item.group;car.userData.phase+=dt*5;
   item.nextStop-=dt;
@@ -1132,6 +1160,12 @@ function updateCityTraffic(dt,now){
    const dx=player.position.x-car.position.x,dz=player.position.z-car.position.z;
    const ahead=dx*forwardX+dz*forwardZ,side=Math.abs(dx*forwardZ-dz*forwardX);
    if(ahead>0&&ahead<8&&side<2.0)obstacle=true;
+  }
+  if(item.kind==='straight'){
+   for(const crossing of pedestrianCrossings){
+    const walk=pedestrianWalkOpen(crossing,now),ahead=(crossing.z-car.position.z)*forwardZ;
+    if(!walk&&ahead>0&&ahead<13&&Math.abs(car.position.x)<5.2)obstacle=true;
+   }
   }
   const shouldBrake=obstacle||item.stopTimer>0;
   const targetSpeed=shouldBrake?0:item.cruise;
@@ -1374,7 +1408,22 @@ cityCats.forEach((cat,i)=>{
  if(!w.roam){w.roam={target:{x:w.g.position.x,z:w.g.position.z},cool:0};w.ambient={next:2+Math.random()*5,action:0,phase:0,glance:0};}
  w.roam.cool-=dt;
  const blockedShop=(x,z)=>((Math.abs(x-12.5)<5.6&&z>-31&&z<-23)||(Math.abs(x+12.5)<5.6&&z>-31&&z<-23));
- if(w.roam.cool<=0||Math.hypot(w.roam.target.x-w.g.position.x,w.roam.target.z-w.g.position.z)<1.3){w.roam.target={x:(Math.random()-.5)*110,z:-8-Math.random()*78};if(blockedShop(w.roam.target.x,w.roam.target.z)){w.roam.target.x+=w.roam.target.x<0?-7:7;}w.roam.cool=3+Math.random()*6;}
+ if(!w.crossing&&(w.roam.cool<=0||Math.hypot(w.roam.target.x-w.g.position.x,w.roam.target.z-w.g.position.z)<1.3)){
+  if(Math.random()<.22){
+   const crossing=pedestrianCrossings[Math.floor(Math.random()*pedestrianCrossings.length)],side=w.g.position.x<0?-1:1;
+   w.crossing={crossing,side,stage:'approach'};w.roam.target={x:side*6.9,z:crossing.z};w.roam.cool=30;
+  }else{
+   w.roam.target={x:(Math.random()-.5)*110,z:-8-Math.random()*78};
+   if(blockedShop(w.roam.target.x,w.roam.target.z))w.roam.target.x+=w.roam.target.x<0?-7:7;
+   w.roam.cool=3+Math.random()*6;
+  }
+ }
+ if(w.crossing){
+  const c=w.crossing,distToTarget=Math.hypot(w.roam.target.x-w.g.position.x,w.roam.target.z-w.g.position.z);
+  if(c.stage==='approach'&&distToTarget<1.1){c.stage='wait';w.roam.target={x:c.side*6.9,z:c.crossing.z};}
+  if(c.stage==='wait'&&pedestrianWalkOpen(c.crossing,now)){c.stage='cross';w.roam.target={x:-c.side*6.9,z:c.crossing.z};}
+  if(c.stage==='cross'&&distToTarget<1.15){w.crossing=null;w.roam.cool=0;}
+ }
  if(w.pause>0){w.pause-=dt;w.lookPhase+=dt*2.2;w.ambient.next-=dt;if(w.ambient.next<=0){w.ambient.action=Math.floor(Math.random()*5);w.ambient.phase=0;w.ambient.next=2.8+Math.random()*5.5;}w.ambient.phase+=dt*3.5;const a=w.ambient.action;w.g.rotation.y=w.lookBase+Math.sin(w.lookPhase)*.48+Math.sin(w.lookPhase*.43)*.2;w.body.rotation.z=Math.sin(w.lookPhase*.7)*.018;w.body.position.y=Math.abs(Math.sin(w.lookPhase*1.4))*.018;w.limbs.forEach((l,idx)=>{l.legPivot.rotation.x=Math.sin(w.lookPhase*.8)*.025*l.side;let gesture=a===0?Math.sin(w.ambient.phase)*.55:a===1?-.65+Math.sin(w.ambient.phase)*.12:a===2?Math.sin(w.ambient.phase*.5)*.28:a===3?-.4+Math.sin(w.ambient.phase*2)*.35:Math.sin(w.ambient.phase)*.7;l.armPivot.rotation.x=gesture*(idx===0?1:-.65);l.armPivot.rotation.z=(idx===0?-.12:.12)+(a===4?Math.sin(w.ambient.phase)*.5:0)});return}
  const dx=w.roam.target.x-w.g.position.x,dz=w.roam.target.z-w.g.position.z,dist=Math.hypot(dx,dz);if(dist>.1){let nx=dx/dist,nz=dz/dist;let tx=w.g.position.x+nx*w.speed*dt*1.6,tz=w.g.position.z+nz*w.speed*dt*1.6;women.forEach(other=>{if(other===w)return;let ox=tx-other.g.position.x,oz=tz-other.g.position.z,od=Math.hypot(ox,oz);if(od<1.25&&od>.001){tx+=ox/od*(1.25-od);tz+=oz/od*(1.25-od)}});cityCats.forEach(cat=>{let ox=tx-cat.g.position.x,oz=tz-cat.g.position.z,od=Math.hypot(ox,oz);if(od<.85&&od>.001){tx+=ox/od*(.85-od);tz+=oz/od*(.85-od)}});if(!blockedShop(tx,tz)){w.g.position.x=THREE.MathUtils.clamp(tx,-58,58);w.g.position.z=THREE.MathUtils.clamp(tz,-88,28);}else{w.roam.target={x:Math.random()<.5?-19:19,z:-8-Math.random()*78};w.roam.cool=2;}let yaw=Math.atan2(nx,nz),turn=Math.atan2(Math.sin(yaw-w.g.rotation.y),Math.cos(yaw-w.g.rotation.y));w.g.rotation.y+=turn*Math.min(1,dt*6);w.phase+=dt*w.speed*7;let swing=Math.sin(w.phase)*.68;w.limbs.forEach(l=>{l.legPivot.rotation.x=swing*l.side;l.armPivot.rotation.x=-swing*l.side*.8;l.armPivot.rotation.z=Math.sin(w.phase*.5)*.035*l.side});w.body.rotation.z=Math.sin(w.phase)*.025;w.body.position.y=Math.abs(Math.sin(w.phase*2))*.03}else{w.pause=.65+Math.random()*1.6;w.lookBase=w.g.rotation.y;w.lookPhase=0;w.ambient.action=Math.floor(Math.random()*5);w.ambient.next=.4+Math.random()*1.2}
 });animateShopDoors(fashionDoors,Math.hypot(player.position.x-12.5,player.position.z+22.58)<6);animateShopDoors(handmadeDoors,Math.hypot(player.position.x+12.5,player.position.z+22.58)<6);let fashionDoorGap=Math.hypot(player.position.x-12.5,player.position.z+22.58),handmadeDoorGap=Math.hypot(player.position.x+12.5,player.position.z+22.58),nearFashion=fashionDoorGap<2.15&&Math.abs(player.position.x-12.5)<1.75&&player.position.z>-25.5&&player.position.z<-21.3,nearHandmade=handmadeDoorGap<2.15&&Math.abs(player.position.x+12.5)<1.75&&player.position.z>-25.5&&player.position.z<-21.3,near=nearFashion||nearHandmade;$('enter').classList.toggle('show',near);$('enter').textContent='ENTER SHOP';$('hint').textContent=nearFashion?'RoseMmoon Fashion':nearHandmade?'Rosemoon Handmade':'Explore the city and find either RoseMmoon boutique'}renderer.render(scene,camera)}function finishCityLoading(){if(cityFinishQueued||!window.__roseCityReady)return;cityFinishQueued=true;if(window.__roseLoadProgress)window.__roseLoadProgress(100,'RoseMmoon City is ready!');$('loading').style.display='none';$('welcome').style.display='grid'}window.__roseCityReady=true;pendingLogoAssets=0;finishCityLoading();requestAnimationFrame(loop);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const q=savedSettings.quality||'medium';renderer.setPixelRatio(q==='low'?Math.min(devicePixelRatio,.85):q==='medium'?Math.min(devicePixelRatio,1.1):Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight)});
