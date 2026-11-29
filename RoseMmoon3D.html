@@ -857,7 +857,7 @@ $('fullscreenBtn').onclick=async()=>{try{if(!document.fullscreenElement){await d
 document.addEventListener('fullscreenchange',()=>{$('fullscreenBtn').textContent=document.fullscreenElement?'EXIT FULL SCREEN':'FULL SCREEN'});
 $('resetSettings').onclick=()=>{savedSettings={...settingDefaults};applySettings()};
 applySettings();
-window.__roseCityStart=()=>{if(started)return;started=true;$('welcome').style.display='none';$('hud').style.display='block';last=performance.now();};
+window.__roseCityStart=()=>{if(started)return;started=true;cameraDistance=19;cameraPitch=.34;$('welcome').style.display='none';$('hud').style.display='block';last=performance.now();};
 $('visit').onclick=()=>location.href=selectedUrl;
 $('back').onclick=()=>{$('shop').style.display='none';open=false};
 $('enter').onclick=()=>{let fashion=Math.abs(player.position.x-11)<1.75&&player.position.z>-25.5&&player.position.z<-21.3;let handmade=Math.abs(player.position.x+11)<1.75&&player.position.z>-25.5&&player.position.z<-21.3;if(!fashion&&!handmade)return;selectedShop=fashion?'fashion':'handmade';selectedUrl=fashion?'https://2002roshanmotion-ops.github.io/rosemmoon-fashion/':'https://2002roshanmotion-ops.github.io/Rosemoon/';$('shopTitle').textContent=fashion?'RoseMmoon Fashion':'Rosemoon Handmade';$('shopTag').textContent=fashion?'Let Your Beauty Speak':'Handmade with Love';$('shopDescription').textContent=fashion?'Explore clothing, dresses and fashion collections.':'Explore handmade Fuji wire bouquets.';$('visit').textContent='START SHOPPING';$('shop').style.display='grid';open=true};
