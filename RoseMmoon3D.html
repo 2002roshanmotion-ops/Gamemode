@@ -460,7 +460,11 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
 // Expanded luxury shopping district: detailed streets, lighting and architecture
 
 block(5,.12,160,roadMat,0,.02,-30);
-block(2.4,.16,160,sidewalkMat,-3.7,.1,-30);block(2.4,.16,160,sidewalkMat,3.7,.1,-30);
+// Split the boulevard sidewalks at both loop-road crossings so the raised paving never covers the junctions.
+for(const seg of [{a:-110,b:-89.4},{a:-82.6,b:22.6},{a:29.4,b:50}]){
+ const len=seg.b-seg.a,mid=(seg.a+seg.b)/2;
+ block(2.4,.16,len,sidewalkMat,-3.7,.1,mid);block(2.4,.16,len,sidewalkMat,3.7,.1,mid);
+}
 // Rounded perimeter boulevard with smooth quarter-circle corners and a continuous centre-road connection.
 {
  const ringX=56,ringZ=-30,ringHalfZ=56,ringHalfX=56,roadW=5.2;
@@ -474,8 +478,9 @@ block(2.4,.16,160,sidewalkMat,-3.7,.1,-30);block(2.4,.16,160,sidewalkMat,3.7,.1,
  };
  const makeRoadRing=(outerX,outerZ,outerR,innerX,innerZ,innerR,material,y)=>{
   const shape=roundedRect(outerX,outerZ,outerR),hole=roundedRect(innerX,innerZ,innerR);
-  hole.getPoints(48).reverse();
-  const path=new THREE.Path();const pts=hole.getPoints(48);path.setFromPoints(pts);shape.holes.push(path);
+  // ShapeGeometry requires the hole contour to run in the opposite direction.
+  const pts=hole.getPoints(64).reverse();
+  const path=new THREE.Path();path.setFromPoints(pts);shape.holes.push(path);
   const geo=new THREE.ShapeGeometry(shape,12);geo.rotateX(-Math.PI/2);
   const mesh=new THREE.Mesh(geo,material);mesh.position.set(0,y,ringZ);mesh.receiveShadow=true;scene.add(mesh);return mesh;
  };
@@ -484,7 +489,8 @@ block(2.4,.16,160,sidewalkMat,-3.7,.1,-30);block(2.4,.16,160,sidewalkMat,3.7,.1,
  // Seamless junction patches join the straight centre boulevard to both sides
  // of the rounded perimeter loop, eliminating tiny visual gaps at crossings.
  for(const z of [ringZ-ringHalfZ,ringZ+ringHalfZ]){
-  block(roadW+.45,.035,roadW+.45,roadMat,0,.045,z);
+  // Broad, slightly raised asphalt junction pad: the straight boulevard and loop become one surface.
+  block(roadW*2.15,.045,roadW*2.15,roadMat,0,.065,z);
  }
  // Rounded pink paving bands outside the road loop.
  makeRoadRing(ringHalfX+roadW/2+1.8,ringHalfZ+roadW/2+1.8,13,ringHalfX+roadW/2,ringHalfZ+roadW/2,11,sidewalkMat,.07);
