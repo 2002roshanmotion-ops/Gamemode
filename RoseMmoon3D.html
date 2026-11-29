@@ -1150,7 +1150,9 @@ for(let i=0;i<6;i++){
 for(let i=0;i<2;i++){
  const car=makeCityCar(trafficColors[i+2][0],trafficColors[i+2][1]);
  car.scale.setScalar(1.08);scene.add(car);
- cityTraffic.push({group:car,kind:'straight',progress:i*.5,cruise:6.5+Math.random()*2.8,speedNow:0,lane:i===0?1.75:-1.75,direction:i===0?1:-1});
+ // Keep each car in the right-hand lane for its direction of travel.
+ const direction=i===0?1:-1;
+ cityTraffic.push({group:car,kind:'straight',progress:i*.5,cruise:6.5+Math.random()*2.8,speedNow:0,lane:direction>0?-1.75:1.75,direction});
 }
 function updateCityTraffic(dt,now){
  updateCrossingSignals(now);
@@ -1207,7 +1209,9 @@ function updateCityTraffic(dt,now){
    const junction=Math.abs(p.x)<1.8&&(Math.abs(p.z-26)<2.8||Math.abs(p.z+86)<2.8);
    const lapComplete=!Number.isFinite(item.centerLapRemaining)||item.centerLapRemaining<=0;
    if(junction&&lapComplete&&item.speedNow>1&&Math.random()<dt*.58){
-    const atFront=p.z>0,direction=atFront?1:-1,lane=direction>0?1.75:-1.75;
+    const atFront=p.z>0,direction=atFront?1:-1;
+    // Right-hand traffic: heading toward -Z uses -X; heading toward +Z uses +X.
+    const lane=direction>0?-1.75:1.75;
     const start=car.position.clone(),startTangent=tangent.clone().normalize();
     const end=new THREE.Vector3(lane,.025,p.z+(direction>0?-9:9));
     const endTangent=new THREE.Vector3(0,0,direction>0?-1:1);
