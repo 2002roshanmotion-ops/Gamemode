@@ -459,115 +459,186 @@ let limbs=[];for(let side of [-1,1]){
 }scene.add(g);return {g,body,limbs,faceEyes,blinkState:{nextBlink:performance.now()+Math.random()*2500,blinkStart:0},phase:Math.random()*Math.PI*2,originX:x,originZ:z,direction:Math.random()<.5?-1:1,speed:.28+Math.random()*.12,range:5}}
 let women=[];for(let i=0;i<4;i++)women.push(npc(i%2===0?-3.7:3.7,-15-Math.floor(i/2)*18));
 // Main character 3D stand-in for the first playable build
-// ---- Player model: slim anime idol proportions (long legs, narrow waist), bare midriff, satin bustier,
-// pleated mini skirt with pearl chains, knee-high stiletto boots, long wavy hair, rose and jewellery.
-// Ground is y=0 (the soles), the hips are at y=1.12 and the top of the head is at about y=2.6.
-let ROSE_MATS=null;
-function addRose(parent,x,y,z,s=1,ry=0,leaves=false){
- if(!ROSE_MATS)ROSE_MATS={deep:M(0xc4125e,.4,.05),mid:M(0xff1f78,.35,.05),light:M(0xff6aa6,.35,.05),leaf:M(0x5fa06f,.6,.02)};
- const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;parent.add(g);
- g.add(new THREE.Mesh(new THREE.SphereGeometry(.03*s,10,8),ROSE_MATS.deep));
- for(let k=0;k<6;k++){const a=k/6*Math.PI*2;const p=new THREE.Mesh(new THREE.SphereGeometry(.036*s,10,8),k%2?ROSE_MATS.mid:ROSE_MATS.light);p.position.set(Math.cos(a)*.038*s,Math.sin(a)*.038*s,.01*s);p.scale.set(1.1,1,.6);g.add(p)}
- if(leaves)for(const sx of [-1,1]){const l=new THREE.Mesh(new THREE.SphereGeometry(.03*s,8,6),ROSE_MATS.leaf);l.position.set(sx*.05*s,-.05*s,-.01*s);l.scale.set(1.8,.7,.4);l.rotation.z=sx*.5;g.add(l)}
- return g;
+// ---- Player model (detailed anime idol): long legs, narrow waist, fitted satin bustier with big bows, real pleated mini skirt
+// with a ruffled hem and pearl chains, flared knee-high patent boots with laces, bow and tassels, voluminous wavy hair with
+// ringlets and a rose, and jewellery. Ground is y=0 (the soles); hips y=1.12; head top about y=2.6.
+// All static parts are merged into one mesh per material and per moving joint, so the detail costs only a few draw calls.
+class Batch{
+ constructor(parent){this.parent=parent;this.m=new Map()}
+ add(geo,mat,mx){const g=geo.index?geo.toNonIndexed():geo.clone();if(mx)g.applyMatrix4(mx);let e=this.m.get(mat);if(!e){e=[];this.m.set(mat,e)}e.push(g)}
+ flush(){
+  for(const [mat,list] of this.m){
+   let n=0;for(const g of list)n+=g.attributes.position.count;
+   const pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2);let o=0;
+   for(const g of list){const c=g.attributes.position.count;pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);if(g.attributes.uv)uv.set(g.attributes.uv.array,o*2);o+=c;g.dispose()}
+   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.BufferAttribute(nor,3));bg.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+   const mesh=new THREE.Mesh(bg,mat);mesh.castShadow=true;this.parent.add(mesh);
+  }
+  this.m.clear();
+ }
 }
-function hairStrand(pts,r,mat){const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),40,r,6,false),mat);m.castShadow=true;playerRig.add(m);return m}
-const player=new THREE.Group();scene.add(player);const playerRig=new THREE.Group();player.add(playerRig);
-const skin=M(0xffd0bd),hair=M(0x6e3a26,.42,.08),hairHi=M(0xa45d34,.38,.08),outfit=M(0xff3d9a,.3,.1),outfitLight=M(0xffa3d1,.35,.1),pinkDeep=M(0xf0237f,.2,.35),iris=M(0x8b3f75,.22,.05),goldTrim=M(0xe9bd78,.3,.6),pearl=M(0xfff4fa,.25,.1),gem=M(0xff5fae,.12,.2);
-function part(geo,ma,x,y,z,sx=1,sy=1,sz=1){let o=new THREE.Mesh(geo,ma);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;playerRig.add(o);return o}
-function ringAt(parent,r,tube,y,mat,zs=1){const m=new THREE.Mesh(new THREE.TorusGeometry(r,tube,8,32),mat);m.rotation.x=Math.PI/2;m.position.y=y;m.scale.z=zs;m.castShadow=true;parent.add(m);return m}
+const _e=new THREE.Euler(),_q=new THREE.Quaternion(),_p=new THREE.Vector3(),_s=new THREE.Vector3();
+const T=(x=0,y=0,z=0,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0)=>new THREE.Matrix4().compose(_p.set(x,y,z),_q.setFromEuler(_e.set(rx,ry,rz)),_s.set(sx,sy,sz));
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+const Sph=(r,w=12,h=9)=>new THREE.SphereGeometry(r,w,h);
 const lathe=(pts,seg)=>new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),seg);
-const skirtTex=canvasTex((c,s)=>{for(let i=0;i<24;i++){c.fillStyle=i%2?'#ff5fae':'#ff8fc8';c.fillRect(i*s/24,0,s/24+1,s)}},256,1,1);
+const tube=(pts,r,seg=40)=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),seg,r,6,false);
+function helix(cx,cy,cz,len,rad,turns,r){const pts=[];for(let k=0;k<=24;k++){const t=k/24,a=t*turns*Math.PI*2,rr2=rad*(1-t*.3);pts.push(V3(cx+Math.cos(a)*rr2,cy-t*len,cz+Math.sin(a)*rr2))}return tube(pts,r,48)}
+// Real pleats: a lathe whose rings alternate between two radii, with flat shading so every fold is crisp.
+function pleatLathe(profile,pleats,amp){
+ const g=lathe(profile,pleats*2),p=g.attributes.position,n=profile.length;
+ for(let i=0;i<p.count;i++){const f=Math.floor(i/n)%2?1+amp:1;p.setX(i,p.getX(i)*f);p.setZ(i,p.getZ(i)*f)}
+ const flat=g.toNonIndexed();flat.computeVertexNormals();g.dispose();return flat;
+}
+// Ruffled hem: a small lathe whose radius and height wave around the circumference.
+function ruffleLathe(profile,waves,ya,ra){
+ const g=lathe(profile,waves*6),p=g.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),w=Math.sin(Math.atan2(z,x)*waves),f=1+ra*w;p.setX(i,x*f);p.setZ(i,z*f);p.setY(i,p.getY(i)+ya*w)}
+ g.computeVertexNormals();return g;
+}
+let ROSE_MATS=null;
+function roseB(b,x,y,z,s=1,ry=0,leaves=false){
+ if(!ROSE_MATS)ROSE_MATS={deep:M(0xb5105a,.4,.05),mid:M(0xff1f78,.35,.05),light:M(0xff6aa6,.35,.05),leaf:M(0x5fa06f,.6,.02)};
+ const G=T(x,y,z,1,1,1,0,ry,0);
+ const put=(geo,m,lx,ly,lz,sx=1,sy=1,sz=1,rz=0)=>b.add(geo,m,G.clone().multiply(T(lx,ly,lz,sx,sy,sz,0,0,rz)));
+ put(Sph(.05*s,14,10),ROSE_MATS.deep,0,0,-.008*s,1.2,1.2,.5);
+ for(let k=0;k<7;k++){const a=k/7*Math.PI*2;put(Sph(.032*s,10,8),k%2?ROSE_MATS.mid:ROSE_MATS.light,Math.cos(a)*.04*s,Math.sin(a)*.04*s,.008*s,1.1,1,.55)}
+ for(let k=0;k<4;k++){const a=k/4*Math.PI*2+.4;put(Sph(.026*s,10,8),ROSE_MATS.mid,Math.cos(a)*.02*s,Math.sin(a)*.02*s,.02*s,1,1,.6)}
+ put(Sph(.02*s,8,6),ROSE_MATS.deep,0,0,.03*s,1,1,.7);
+ if(leaves)for(const sx of [-1,1])put(Sph(.03*s,8,6),ROSE_MATS.leaf,sx*.055*s,-.05*s,-.012*s,1.9,.7,.4,sx*.5);
+}
+// Satin bow: two loops with inner folds, a knot and two ribbon tails.
+function bowB(b,x,y,z,s,ry,mat,matL,tail=.2){
+ const G=T(x,y,z,1,1,1,0,ry,0);
+ const put=(geo,m,lx,ly,lz,sx,sy,sz,rz)=>b.add(geo,m,G.clone().multiply(T(lx,ly,lz,sx,sy,sz,0,0,rz)));
+ for(const k of [-1,1]){
+  put(Sph(.05*s,14,10),mat,k*.055*s,0,0,1.4,.8,.45,k*-.35);
+  put(Sph(.032*s,12,8),matL,k*.052*s,0,.01*s,1.3,.55,.3,k*-.35);
+  put(new THREE.BoxGeometry(.035*s,tail*s,.012*s),mat,k*.03*s,-(.03+tail/2)*s,-.004*s,1,1,1,k*.22);
+ }
+ put(Sph(.028*s,12,10),mat,0,0,.01*s,1,1,.7,0);
+}
+const ringB=(b,r,tube2,y,mat,zs=1,x=0,z=0)=>b.add(new THREE.TorusGeometry(r,tube2,8,32),mat,T(x,y,z,1,zs,1,Math.PI/2,0,0));
 
-// Torso: one smooth lathe with a narrow waist and wider hips, flattened front to back. Bare midriff.
-const torso=new THREE.Mesh(lathe([[.001,.98],[.17,1.0],[.2,1.08],[.17,1.16],[.14,1.26],[.15,1.36],[.17,1.46],[.165,1.6],[.19,1.72],[.15,1.84],[.09,1.94],[.001,1.98]],28),skin);
-torso.scale.z=.8;torso.castShadow=true;playerRig.add(torso);
-part(new THREE.CylinderGeometry(.062,.072,.16,14),skin,0,2.06,0);
-ringAt(playerRig,.158,.012,1.22,goldTrim,.8);
+const player=new THREE.Group();scene.add(player);const playerRig=new THREE.Group();player.add(playerRig);
+const skin=M(0xffd0bd,.55),hair=M(0x6e3a26,.38,.1),hairHi=M(0xa45d34,.35,.1),outfit=M(0xe5197a,.3,.15),outfitL=M(0xff5fa8,.3,.12),boots=M(0xf0237f,.12,.2),bootsDark=M(0xb0105f,.3,.2),goldTrim=M(0xe9bd78,.3,.6),pearl=M(0xfff4fa,.2,.1),gem=M(0xff5fae,.1,.3),silver=M(0xdfe6f2,.25,.8),iris=M(0x8b3f75,.22,.05);
+outfit.side=outfitL.side=boots.side=THREE.DoubleSide;
+const B=new Batch(playerRig);
 
-// Off-shoulder satin bustier with a pearl ruffle, gold trim and a rose bow
-const bodice=new THREE.Mesh(lathe([[.19,1.36],[.2,1.44],[.19,1.52],[.2,1.6],[.2,1.7],[.19,1.74]],28),outfit);
-bodice.scale.z=.82;bodice.castShadow=true;playerRig.add(bodice);
-ringAt(playerRig,.2,.03,1.72,outfitLight,.82);
-ringAt(playerRig,.19,.018,1.36,goldTrim,.82);
-for(let k=0;k<16;k++){const a=k/16*Math.PI*2;part(new THREE.SphereGeometry(.012,8,6),pearl,Math.cos(a)*.2,1.755,Math.sin(a)*.164)}
-part(new THREE.SphereGeometry(.03,12,10),gem,0,1.5,.19,1,1.2,.6);
-part(new THREE.TorusGeometry(.04,.008,6,16),goldTrim,0,1.5,.19);
-for(const side of [-1,1])part(new THREE.SphereGeometry(.07,14,10),outfit,side*.1,1.44,.2,1.5,.7,.45).rotation.z=side*-.4;
-addRose(playerRig,0,1.46,.24,1.1,0,true);
+// Torso: smooth lathe with a narrow waist and wider hips (flattened front to back); bare midriff, neck, gold waist belt
+B.add(lathe([[.001,.98],[.17,1.0],[.2,1.08],[.17,1.16],[.14,1.26],[.15,1.36],[.17,1.46],[.165,1.6],[.19,1.72],[.15,1.84],[.09,1.94],[.001,1.98]],28),skin,T(0,0,0,1,1,.8));
+B.add(new THREE.CylinderGeometry(.062,.072,.16,14),skin,T(0,2.06,0));
+ringB(B,.158,.012,1.22,goldTrim,.8);
 
-// Necklace: pink satin choker with a gem pendant
-ringAt(playerRig,.085,.014,1.99,outfitLight);
-part(new THREE.SphereGeometry(.03,12,10),gem,0,1.84,.15);
+// Fitted strapless satin bustier: lower band, two bust cups, pearl-edged ruffle, brooch, rose bow with ribbon tails
+B.add(lathe([[.19,1.36],[.2,1.44],[.19,1.5]],28),outfit,T(0,0,0,1,1,.82));
+for(const k of [-1,1])B.add(Sph(.097,18,14),outfit,T(k*.087,1.52,.12,1,1.08,.85));
+ringB(B,.2,.03,1.64,outfitL,.82);
+ringB(B,.19,.016,1.36,goldTrim,.82);
+for(let k=0;k<18;k++){const a=k/18*Math.PI*2;B.add(Sph(.012,8,6),pearl,T(Math.cos(a)*.205,1.665,Math.sin(a)*.168))}
+B.add(Sph(.03,12,10),gem,T(0,1.45,.205,1,1.3,.6));
+B.add(new THREE.TorusGeometry(.04,.008,6,16),goldTrim,T(0,1.45,.205,1,1.3,1));
+bowB(B,0,1.54,.205,1.5,0,outfit,outfitL,.22);
+roseB(B,0,1.545,.225,1.15,0,true);
 
-// Pleated mini skirt (two tiers) with gold hem trim, a rose at the hip and pearl chains down each side
+// Necklace: fine silver chain with a pink gem pendant
+B.add(tube([V3(-.08,1.99,.02),V3(-.075,1.9,.1),V3(0,1.82,.14),V3(.075,1.9,.1),V3(.08,1.99,.02)],.004,30),silver,null);
+B.add(Sph(.028,12,10),gem,T(0,1.8,.145,1,1.3,.6));
+B.add(Sph(.012,8,6),pearl,T(0,1.848,.14));
+
+// Pleated mini skirt: real folds, a lighter petticoat, a ruffled hem, gold belt, a big hip bow with a rose, pearl chains
 const skirtProfile=[[.19,1.2],[.21,1.12],[.25,1.02],[.31,.93],[.34,.9]];
-const skirtMat=M(0xffffff,.45,.05);skirtMat.map=skirtTex;skirtMat.side=THREE.DoubleSide;
-const skirt=new THREE.Mesh(lathe(skirtProfile,40),skirtMat);skirt.scale.z=.9;skirt.castShadow=true;playerRig.add(skirt);
-const underSkirt=new THREE.Mesh(lathe(skirtProfile.map(([r,y])=>[r*.9,y+.02]),40),outfit);underSkirt.scale.z=.9;underSkirt.castShadow=true;playerRig.add(underSkirt);
-ringAt(playerRig,.34,.02,.9,goldTrim,.9);
-addRose(playerRig,.17,1.05,.2,.9,-.5,true);
+B.add(pleatLathe(skirtProfile,24,.07),outfit,T(0,0,0,1,1,.9));
+B.add(lathe(skirtProfile.map(([r,y])=>[r*.93,y-.03]),40),outfitL,T(0,0,0,1,1,.9));
+B.add(ruffleLathe([[.345,.93],[.38,.9],[.365,.86]],14,.02,.04),outfitL,T(0,0,0,1,1,.9));
+ringB(B,.19,.02,1.19,outfitL,.8);
+bowB(B,.2,1.04,.2,1.6,-.55,outfit,outfitL,.3);
+roseB(B,.205,1.045,.222,1.1,-.55,true);
 for(const side of [-1,1]){
- const chain=new THREE.CatmullRomCurve3([new THREE.Vector3(side*.2,1.18,.13),new THREE.Vector3(side*.28,1.08,.18),new THREE.Vector3(side*.31,.98,.2),new THREE.Vector3(side*.33,.92,.18)]);
- for(const p of chain.getPoints(9))part(new THREE.SphereGeometry(.014,8,6),pearl,p.x,p.y,p.z);
+ const chain=new THREE.CatmullRomCurve3([V3(side*.2,1.18,.13),V3(side*.28,1.08,.18),V3(side*.31,.98,.2),V3(side*.33,.92,.18)]);
+ const pts=chain.getPoints(9);
+ pts.forEach((p,i)=>B.add(Sph(.014,8,6),i%4===3?gem:pearl,T(p.x,p.y,p.z)));
+ if(side<0)for(let k=0;k<10;k++){const a=k/10*Math.PI*.9+.3;B.add(Sph(.011,8,6),pearl,T(-Math.cos(a)*.2,1.2-Math.sin(a)*.06,.16+Math.sin(a)*.05))}
 }
 
 // Limbs: hip and shoulder pivots, so the walking animation swings them from the joints
 const limbs=[];
 for(const side of [-1,1]){
- // Leg: thigh, knee, calf, knee-high boot with stiletto heel, rose bow and gold straps
  const legPivot=new THREE.Group();legPivot.position.set(side*.11,1.12,0);playerRig.add(legPivot);
- const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.072,.31,6,12),skin);thigh.position.y=-.23;thigh.castShadow=true;legPivot.add(thigh);
- const knee=new THREE.Mesh(new THREE.SphereGeometry(.06,12,10),skin);knee.position.y=-.46;legPivot.add(knee);
- const calf=new THREE.Mesh(new THREE.CapsuleGeometry(.056,.36,6,12),skin);calf.position.y=-.74;calf.castShadow=true;legPivot.add(calf);
- const boot=new THREE.Mesh(new THREE.CylinderGeometry(.08,.07,.6,16),pinkDeep);boot.position.y=-.7;boot.castShadow=true;legPivot.add(boot);
- ringAt(legPivot,.082,.012,-.4,outfitLight);
- ringAt(legPivot,.077,.008,-.6,goldTrim);
- ringAt(legPivot,.073,.008,-.8,goldTrim);
- addRose(legPivot,0,-.56,.086,.55);
- const foot=new THREE.Mesh(new THREE.SphereGeometry(.07,14,10),pinkDeep);foot.position.set(0,-1.08,.06);foot.scale.set(.9,.6,1.8);foot.castShadow=true;legPivot.add(foot);
- const heel=new THREE.Mesh(new THREE.CylinderGeometry(.012,.02,.2,8),pinkDeep);heel.position.set(0,-1.02,-.08);legPivot.add(heel);
+ const LB=new Batch(legPivot);
+ LB.add(new THREE.CapsuleGeometry(.072,.31,6,12),skin,T(0,-.23,0));
+ LB.add(Sph(.06,12,10),skin,T(0,-.46,0));
+ LB.add(new THREE.CapsuleGeometry(.056,.36,6,12),skin,T(0,-.74,0));
+ // flared knee-high patent boot with a rolled cuff, gold ankle strap, criss-cross laces, pointed toe, platform and stiletto
+ LB.add(lathe([[.062,-1.0],[.068,-.9],[.072,-.7],[.085,-.5],[.09,-.4]],20),boots,null);
+ ringB(LB,.093,.016,-.4,outfitL);
+ ringB(LB,.067,.008,-.98,goldTrim);
+ for(const yc of [-.92,-.84,-.76,-.68]){const zc=.062+(yc+1)*.0467+.004;for(const k of [-1,1])LB.add(new THREE.BoxGeometry(.004,.07,.003),goldTrim,T(0,yc,zc,1,1,1,0,0,k*.65))}
+ LB.add(Sph(.062,16,12),boots,T(0,-1.075,.07,.85,.55,2.2));
+ LB.add(Sph(.06,14,8),bootsDark,T(0,-1.108,.075,.9,.12,2.3));
+ LB.add(new THREE.CylinderGeometry(.014,.008,.17,8),bootsDark,T(0,-1.035,-.075));
+ bowB(LB,side*.088,-.45,.035,1.1,side*Math.PI/2,boots,outfitL,.18);
+ roseB(LB,side*.096,-.45,.04,.8,side*Math.PI/2,true);
+ for(const k of [-1,0,1]){const L=.09+Math.abs(k)*.0+(k+1)*.025;LB.add(new THREE.CylinderGeometry(.003,.003,L,4),goldTrim,T(side*.102,-.52-L/2,.035+k*.035));LB.add(Sph(.014,8,6),k?gem:pearl,T(side*.102,-.52-L,.035+k*.035))}
+ LB.flush();
 
- // Arm: bare shoulder, slim upper arm, forearm, bracelets and hand
+ // Arm: bare shoulder with a satin ruffle and a bow on the upper arm, slim limbs, pearl and gold bracelets, hand
  const armPivot=new THREE.Group();armPivot.position.set(side*.25,1.76,0);playerRig.add(armPivot);
- const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.06,14,10),skin);armPivot.add(shoulder);
- const upperArm=new THREE.Mesh(new THREE.CapsuleGeometry(.05,.22,5,10),skin);upperArm.position.y=-.2;upperArm.castShadow=true;armPivot.add(upperArm);
- const elbow=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),skin);elbow.position.y=-.36;armPivot.add(elbow);
- const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.04,.22,5,10),skin);forearm.position.y=-.56;forearm.castShadow=true;armPivot.add(forearm);
- ringAt(armPivot,.048,.011,-.66,goldTrim);
- ringAt(armPivot,.05,.012,-.7,outfitLight);
- const palm=new THREE.Mesh(new THREE.SphereGeometry(.05,12,10),skin);palm.position.set(0,-.8,.01);palm.scale.set(.85,1.1,.55);armPivot.add(palm);
- for(let f=0;f<4;f++){const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.012,.05,4,7),skin);finger.position.set((f-1.5)*.024,-.9,.02);finger.rotation.z=(f-1.5)*-.1;armPivot.add(finger)}
- const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.013,.04,4,7),skin);thumb.position.set(side*.045,-.8,.03);thumb.rotation.z=side*-.6;armPivot.add(thumb);
+ const AB=new Batch(armPivot);
+ AB.add(Sph(.06,14,10),skin,null);
+ AB.add(new THREE.CapsuleGeometry(.05,.22,5,10),skin,T(0,-.2,0));
+ AB.add(Sph(.048,10,8),skin,T(0,-.36,0));
+ AB.add(new THREE.CapsuleGeometry(.044,.22,5,10),skin,T(0,-.56,0));
+ ringB(AB,.078,.03,-.07,outfitL);
+ ringB(AB,.072,.022,-.12,outfit);
+ bowB(AB,side*.075,-.06,.035,1.0,side*Math.PI/2,outfit,outfitL,.2);
+ ringB(AB,.048,.011,-.66,goldTrim);
+ for(let k=0;k<10;k++){const a=k/10*Math.PI*2;AB.add(Sph(.011,8,6),k%3===0?gem:pearl,T(Math.cos(a)*.054,-.7,Math.sin(a)*.054))}
+ AB.add(Sph(.05,12,10),skin,T(0,-.8,.01,.85,1.1,.55));
+ for(let f=0;f<4;f++)AB.add(new THREE.CapsuleGeometry(.012,.05,4,7),skin,T((f-1.5)*.024,-.9,.02,1,1,1,0,0,(f-1.5)*-.1));
+ AB.add(new THREE.CapsuleGeometry(.013,.04,4,7),skin,T(side*.045,-.8,.03,1,1,1,0,0,side*-.6));
+ AB.flush();
  limbs.push({legPivot,armPivot,side});
 }
 
-// Head and face (the same anime face as before, moved up to the taller body)
+// Hair: crown, side-swept bangs, big side volume, long wavy back hair with highlights, flowing side locks, ringlets, rose with pearl sprays
+B.add(Sph(.3,24,18),hair,T(0,2.36,-.08,1.06,.95,1.02));
+B.add(Sph(.31,24,18),hair,T(0,2.0,-.22,1.1,1.45,.9));
+B.add(Sph(.3,20,14),hair,T(0,1.55,-.3,1.15,2.4,.6));
+for(const k of [-1,1])B.add(Sph(.1,14,10),hair,T(k*.26,2.15,-.04,.95,1.7,1.1));
+for(let k=0;k<5;k++)B.add(Sph(.1,14,10),hair,T(-.2+k*.1,2.42-.01*Math.abs(k-2),.13,1.05,.4,.65,0,0,(k-2)*.12));
+for(let i=0;i<30;i++){
+ const u=i/29-.5,mat=i%3===0?hairHi:hair,len=1.35+.15*Math.sin(i*2.1),pts=[];
+ for(let k=0;k<=9;k++){const t=k/9;pts.push(V3(u*.6*(1+t*.6)+Math.sin(t*9+i*1.1)*.06*(.3+t),2.3-t*len,-.2-t*.2+Math.abs(u)*.02))}
+ B.add(tube(pts,.027-Math.abs(u)*.008),mat,null);
+}
+for(const k of [-1,1])for(let j=0;j<3;j++){
+ const pts=[V3(k*.24,2.3-j*.04,0),V3(k*(.36+.04*j),2.0,-.02),V3(k*(.46+.03*j),1.65,-.05),V3(k*(.44+.02*j),1.3,-.1),V3(k*.38,1.0-j*.03,-.14)];
+ B.add(tube(pts,.026),j===1?hairHi:hair,null);
+}
+for(const k of [-1,1])for(let j=0;j<2;j++){
+ const pts=[];for(let n=0;n<=9;n++){const t=n/9;pts.push(V3(k*(.2+t*.2+Math.sin(t*10+j*2)*.025),2.32-t*1.4,.06+j*.05+t*.12))}
+ B.add(tube(pts,.024),j?hairHi:hair,null);
+}
+for(let i=0;i<8;i++){const u=i/7-.5;B.add(helix(u*.64,.98,-.42+Math.abs(u)*.02,.2,.035,2.5,.015),i%2?hairHi:hair,null)}
+for(const k of [-1,1]){B.add(helix(k*.4,1.02,-.12,.2,.035,2.5,.015),hairHi,null);B.add(helix(k*.47,1.3,-.1,.2,.035,2.5,.015),hair,null)}
+roseB(B,.22,2.44,.12,1.7,.3,true);
+for(let i=0;i<9;i++){const a=i/9*Math.PI*1.2-.2;const px=.22+Math.cos(a)*.13,py=2.44+Math.sin(a)*.1;B.add(Sph(.011,8,6),i%3===0?gem:pearl,T(px,py,.1))}
+
+// Earrings: gold stud, chain, and a pink teardrop with two pearls
+for(const k of [-1,1]){
+ B.add(Sph(.014,8,6),goldTrim,T(k*.213,2.17,.06));
+ B.add(new THREE.CylinderGeometry(.003,.003,.06,4),goldTrim,T(k*.213,2.14,.06));
+ B.add(Sph(.026,10,8),gem,T(k*.213,2.08,.06,1,1.5,1));
+ B.add(Sph(.011,8,6),pearl,T(k*.25,2.1,.06));B.add(Sph(.011,8,6),pearl,T(k*.176,2.1,.06));
+}
+B.flush();
+
+// Head and face (the anime face from before)
 const faceBase=new THREE.Mesh(new THREE.SphereGeometry(.255,24,20),new THREE.MeshBasicMaterial({color:0xffd0bd}));
 faceBase.position.set(0,2.24,.105);faceBase.scale.set(.78,1.02,.58);playerRig.add(faceBase);
 const playerFaceEyes=addAnimeFace(playerRig,{y:2.24,z:.205,scale:1,skinMat:skin,hairMat:hair,irisMat:iris});
 const playerBlinkState={nextBlink:performance.now()+1800+Math.random()*1800,blinkStart:0};
-
-// Hair: crown volume, side-swept bangs, long wavy back hair with highlights, front locks and a rose flower with sparkles
-part(new THREE.SphereGeometry(.3,24,18),hair,0,2.36,-.08,1.06,.95,1.02);
-part(new THREE.SphereGeometry(.31,24,18),hair,0,2.0,-.22,1.1,1.45,.9);
-for(const side of [-1,1])part(new THREE.SphereGeometry(.1,14,10),hair,side*.24,2.2,-.02,.9,1.5,1.1);
-for(let k=0;k<3;k++)part(new THREE.SphereGeometry(.1,14,10),hair,-.14+k*.14,2.42,.13,1.05,.42,.7);
-for(let i=0;i<14;i++){
- const u=i/13-.5,mat=i%3===0?hairHi:hair,pts=[];
- for(let k=0;k<=8;k++){const t=k/8;pts.push(new THREE.Vector3(u*.56*(1+t*.6)+Math.sin(t*9+i*1.1)*.045*(.3+t),2.3-t*1.4,-.2-t*.2+Math.abs(u)*.02))}
- hairStrand(pts,.04-Math.abs(u)*.012,mat);
-}
-for(const side of [-1,1])for(let j=0;j<2;j++){
- const mat=j?hairHi:hair,pts=[];
- for(let k=0;k<=9;k++){const t=k/9;pts.push(new THREE.Vector3(side*(.2+t*.2+Math.sin(t*10+j*2)*.02),2.32-t*1.4,.06+j*.05+t*.12))}
- hairStrand(pts,.03,mat);
-}
-addRose(playerRig,.22,2.42,.12,1.1,.3,true);
-for(const [x,y,z] of [[.31,2.5,.1],[.13,2.56,.12],[.33,2.36,.14]])part(new THREE.SphereGeometry(.012,8,6),pearl,x,y,z);
-
-// Earrings: a small gold stud with a pink drop
-for(const side of [-1,1]){part(new THREE.CylinderGeometry(.003,.003,.05,4),goldTrim,side*.21,2.1,.05);part(new THREE.SphereGeometry(.024,10,8),gem,side*.21,2.06,.06)}
 player.position.set(0,0,3);
 if(physicsWorld){
  playerBody=new CANNON.Body({mass:1,material:physicsMaterials.player,linearDamping:.015,angularDamping:1,fixedRotation:true});
