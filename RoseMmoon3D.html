@@ -529,12 +529,14 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
      colors.push(col.r,col.g,col.b);
     }
    }
+   // Choose triangle winding from BOTH grid orientation and ridge direction.
+   // The negative-side ridges run their cross-axis in reverse, so an axis-only
+   // condition fixes the north/east hills but leaves the opposite hills inside-out.
+   const upwardWinding=(axis==="x"?1:-1)*(end-start)*(outer-inner)>0;
    for(let j=0;j<along;j++)for(let i=0;i<across;i++){
     const a=j*(across+1)+i,b=a+across+1;
-    // The north/south ridge grid axes are swapped, so reverse its triangles
-    // to keep the terrain's outward-facing top surface visible from the city.
-    if(axis==="z")indices.push(a,a+1,b,b,a+1,b+1);
-    else indices.push(a,b,a+1,b,b+1,a+1);
+    if(upwardWinding)indices.push(a,b,a+1,b,b+1,a+1);
+    else indices.push(a,a+1,b,b,a+1,b+1);
    }
    const geo=new THREE.BufferGeometry();
    geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));
