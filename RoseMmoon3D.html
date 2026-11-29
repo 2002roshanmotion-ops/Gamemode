@@ -877,7 +877,7 @@ limbs.forEach(l=>{let swing=moving?Math.sin(gait)*(input.run?1.12:.95)*l.side:Ma
 // Cats gather, chase, tumble, hop, pause and look at one another with varied playful behavior.
 cityCats.forEach((cat,i)=>{
  const t=now*.00032+cat.phase;
- const centerX=-10,centerZ=-25; // Play safely off the central road.
+ const centerX=-11,centerZ=-31; // Cats play together in front of the handmade shop, clear of the road.
  const radius=2.8+Math.sin(t*.65+i)*1.15;
  const angle=t+i*Math.PI*.5;
  const targetX=centerX+Math.cos(angle)*radius;
