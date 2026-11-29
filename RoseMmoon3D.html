@@ -1200,7 +1200,14 @@ function updateCityTraffic(dt,now){
     const start=car.position.clone(),startTangent=tangent.clone().normalize();
     const end=new THREE.Vector3(lane,.025,p.z+(direction>0?-9:9));
     const endTangent=new THREE.Vector3(0,0,direction>0?-1:1);
-    item.kind='turn';item.turnCurve=new THREE.CubicBezierCurve3(start,start.clone().addScaledVector(startTangent,3.8),end.clone().addScaledVector(endTangent,-3.8),end);
+    // Enter the centre road with a continuous forward-facing quarter turn.
+    const joinHandle=7.2;
+    item.kind='turn';item.turnCurve=new THREE.CubicBezierCurve3(
+     start,
+     start.clone().addScaledVector(startTangent,joinHandle),
+     end.clone().addScaledVector(endTangent,-joinHandle),
+     end
+    );
     item.turnT=0;item.turnExit='straight';item.turnDirection=direction;item.turnLane=lane;
     item.turnProgress=THREE.MathUtils.clamp((31-end.z)/122,0,1);
    }else{
@@ -1228,9 +1235,17 @@ function updateCityTraffic(dt,now){
     for(let k=0;k<240;k++){const q=k/240,d=trafficLoop.getPointAt(q).distanceTo(endpoint);if(d<best){best=d;bestProgress=q;}}
     const loopPoint=trafficLoop.getPointAt(bestProgress),loopTangent=trafficLoop.getTangentAt(bestProgress);
     const end=new THREE.Vector3(loopPoint.x-loopTangent.z*-1.65,.025,loopPoint.z+loopTangent.x*-1.65);
-    const start=car.position.clone(),startTangent=new THREE.Vector3(0,0,item.direction>0?-1:1);
+    const start=car.position.clone(),startTangent=new THREE.Vector3(0,0,item.direction>0?-1:1).normalize();
     const endTangent=loopTangent.clone().normalize();
-    item.kind='turn';item.turnCurve=new THREE.CubicBezierCurve3(start,start.clone().addScaledVector(startTangent,3.8),end.clone().addScaledVector(endTangent,-3.8),end);
+    // Join the perimeter in its forward travel direction with a broad,
+    // one-way sweep. Never point the car back down the centre boulevard.
+    const joinHandle=7.2;
+    item.kind='turn';item.turnCurve=new THREE.CubicBezierCurve3(
+     start,
+     start.clone().addScaledVector(startTangent,joinHandle),
+     end.clone().addScaledVector(endTangent,-joinHandle),
+     end
+    );
     item.turnT=0;item.turnExit='loop';item.turnProgress=bestProgress;
    }else{
     car.position.x=item.lane;car.position.z=31-item.progress*122;
