@@ -1136,7 +1136,7 @@ for(let i=0;i<6;i++){
 for(let i=0;i<2;i++){
  const car=makeCityCar(trafficColors[i+2][0],trafficColors[i+2][1]);
  car.scale.setScalar(1.08);scene.add(car);
- cityTraffic.push({group:car,kind:'straight',progress:i*.5,cruise:6.5+Math.random()*2.8,speedNow:0,lane:i===0?-1.75:1.75,direction:i===0?1:-1});
+ cityTraffic.push({group:car,kind:'straight',progress:i*.5,cruise:6.5+Math.random()*2.8,speedNow:0,lane:i===0?1.75:-1.75,direction:i===0?1:-1});
 }
 function updateCityTraffic(dt,now){
  updateCrossingSignals(now);
@@ -1149,17 +1149,33 @@ function updateCityTraffic(dt,now){
   }else{
    forwardX=0;forwardZ=item.direction>0?-1:1;
   }
-  // Cars only stop for a red pedestrian signal at a marked crossing.
+  // Detect anything directly ahead in this car's lane: traffic, the player,
+  // pedestrians and cats. Brake early and wait rather than driving through them.
   let redSignalAhead=false;
   if(item.kind==='straight'){
    for(const crossing of pedestrianCrossings){
     const walk=pedestrianWalkOpen(crossing,now),ahead=(crossing.z-car.position.z)*forwardZ;
-    if(!walk&&ahead>0&&ahead<13&&Math.abs(car.position.x)<5.2)redSignalAhead=true;
+    if(!walk&&ahead>0&&ahead<15&&Math.abs(car.position.x)<5.2)redSignalAhead=true;
    }
   }
-  const shouldBrake=item.kind==='straight'&&redSignalAhead;
+  let obstacleGap=Infinity,obstacleStopGap=4.8;
+  const checkObstacle=(x,z,radius,stopGap)=>{
+   const dx=x-car.position.x,dz=z-car.position.z;
+   const ahead=dx*forwardX+dz*forwardZ;
+   const lateral=Math.abs(dx*forwardZ-dz*forwardX);
+   if(ahead>0&&ahead<15&&lateral<radius+1.25&&ahead<obstacleGap){obstacleGap=ahead;obstacleStopGap=stopGap;}
+  };
+  for(const other of cityTraffic){
+   if(other===item||!other.group.userData.trafficReady)continue;
+   checkObstacle(other.group.position.x,other.group.position.z,1.25,5.8);
+  }
+  checkObstacle(player.position.x,player.position.z,.65,4.8);
+  if(typeof women!=='undefined')women.forEach(w=>checkObstacle(w.g.position.x,w.g.position.z,.8,4.8));
+  if(typeof cityCats!=='undefined')cityCats.forEach(cat=>checkObstacle(cat.g.position.x,cat.g.position.z,.55,3.8));
+  const obstacleAhead=obstacleGap<obstacleStopGap+10;
+  const shouldBrake=redSignalAhead||(obstacleAhead&&obstacleGap<=obstacleStopGap+Math.max(0,item.speedNow*1.05));
   const targetSpeed=shouldBrake?0:item.cruise;
-  item.speedNow+= (targetSpeed-item.speedNow)*Math.min(1,dt*(shouldBrake?3.8:1.15));
+  item.speedNow+=(targetSpeed-item.speedNow)*Math.min(1,dt*(shouldBrake?5.5:1.15));
   const moving=item.speedNow>.22;
   car.userData.brakeLights.forEach(light=>{light.material.emissiveIntensity=shouldBrake?2.4:.65;light.material.color.setHex(shouldBrake?0xff102c:0xff3158);});
   if(item.kind==='loop'){
@@ -1171,7 +1187,7 @@ function updateCityTraffic(dt,now){
     const atFront=p.z>0;
     item.kind='straight';item.direction=atFront?1:-1;
     item.progress=THREE.MathUtils.clamp((31-p.z)/122,0,1);
-    item.lane=item.direction>0?-1.75:1.75;
+    item.lane=item.direction>0?1.75:-1.75;
     car.position.set(item.lane,.025,p.z);targetYaw=item.direction>0?Math.PI:0;
    }else{
     car.position.x=p.x-tangent.z*item.lane;car.position.z=p.z+tangent.x*item.lane;
@@ -1196,6 +1212,7 @@ function updateCityTraffic(dt,now){
   const headingDelta=Math.atan2(Math.sin(targetYaw-car.rotation.y),Math.cos(targetYaw-car.rotation.y));
   car.rotation.y+=headingDelta*(1-Math.exp(-dt*5.5));
   car.position.y=.025+(moving?Math.sin(car.userData.phase)*.008:0);
+  car.userData.trafficReady=true;
   const wheelSpin=dt*item.speedNow/.44;
   (car.userData.wheels||[]).forEach(w=>{w.rotation.x+=wheelSpin;});
   // Front wheels visibly steer into bends; steering eases back to centre on straight roads.
