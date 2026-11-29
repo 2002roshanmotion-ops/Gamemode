@@ -928,8 +928,8 @@ cityCats.forEach((cat,i)=>{
  const sit=ai.mode==='sit'||ai.mode==='groom';
  const crouch=ai.mode==='startle'||ai.mode==='sniff'||ai.mode==='play';
  cat.g.position.y=movingBob+(ai.mode==='play'?Math.max(0,Math.sin(now*.012+cat.phase))*.16:0);
- cat.g.rotation.z+=(ai.mode==='play'?Math.sin(now*.014+cat.phase)*.12:0-cat.g.rotation.z)*Math.min(1,dt*4);
- cat.g.rotation.x+=(ai.mode==='escape'?Math.sin(now*.018+cat.phase)*.12:0-cat.g.rotation.x)*Math.min(1,dt*4);
+ cat.g.rotation.z+=((ai.mode==='play'?Math.sin(now*.014+cat.phase)*.12:0)-cat.g.rotation.z)*Math.min(1,dt*4);
+ cat.g.rotation.x+=((ai.mode==='escape'?Math.sin(now*.018+cat.phase)*.12:0)-cat.g.rotation.x)*Math.min(1,dt*4);
  cat.legs.forEach(leg=>{
   const front=leg.frontBack===1;
   const pawLift=ai.mode==='groom'&&front&&leg.side===((cat.phase%1)<.5?-1:1);
