@@ -1142,7 +1142,7 @@ function updateCrossingSignals(now){
 for(let i=0;i<6;i++){
  const car=makeCityCar(trafficColors[i][0],trafficColors[i][1]);
  car.scale.setScalar(1.08);scene.add(car);
- cityTraffic.push({group:car,kind:'loop',progress:i/6,lane:i%2===0?-1.65:1.65,cruise:7.2+Math.random()*3.2,speedNow:0,direction:1});
+ cityTraffic.push({group:car,kind:'loop',progress:i/6,lane:-1.65,cruise:7.2+Math.random()*3.2,speedNow:0,direction:1});
 }
 // Cars on the tunnel boulevard use opposite lanes and smoothly turn around at the open ends.
 for(let i=0;i<2;i++){
@@ -1183,7 +1183,7 @@ function updateCityTraffic(dt,now){
     const atFront=p.z>0;
     item.kind='straight';item.direction=atFront?1:-1;
     item.progress=THREE.MathUtils.clamp((31-p.z)/122,0,1);
-    item.lane=(item.lane<0?-1:1)*1.75;
+    item.lane=item.direction>0?-1.75:1.75;
     car.position.set(item.lane,.025,p.z);targetYaw=item.direction>0?Math.PI:0;
    }else{
     car.position.x=p.x-tangent.z*item.lane;car.position.z=p.z+tangent.x*item.lane;
@@ -1195,7 +1195,7 @@ function updateCityTraffic(dt,now){
     const atFront=item.progress<0,endpoint=new THREE.Vector3(0,0,atFront?26:-86);
     let best=Infinity,bestProgress=0;
     for(let k=0;k<240;k++){const q=k/240,d=trafficLoop.getPointAt(q).distanceTo(endpoint);if(d<best){best=d;bestProgress=q;}}
-    item.kind='loop';item.progress=bestProgress;item.lane=(item.lane<0?-1:1)*1.65;
+    item.kind='loop';item.progress=bestProgress;item.lane=-1.65;
     p=trafficLoop.getPointAt(item.progress);tangent=trafficLoop.getTangentAt(item.progress);
     car.position.x=p.x-tangent.z*item.lane;car.position.z=p.z+tangent.x*item.lane;
     targetYaw=Math.atan2(tangent.x,tangent.z);
