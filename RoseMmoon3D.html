@@ -413,7 +413,8 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
  inst(new THREE.IcosahedronGeometry(.17,1),bulbMat,sconceZ.flatMap(z=>[-1,1].map(s=>({x:s*(bw-.22),y:2.7,z}))));
  inst(new THREE.BoxGeometry(.12,.5,.12),wood,sconceZ.flatMap(z=>[-1,1].map(s=>({x:s*(bw-.1),y:2.35,z}))));
  for(const z of [-67.5,-73.5,-79.5])block(2.2,.16,.4,bulbMat,0,bapex-.25,z);
- for(const z of [-68,-78]){const l=new THREE.PointLight(0xffc5e5,26,16);l.position.set(0,6.6,z);scene.add(l)}
+ const tunnelInteriorLights=[];
+ for(const z of [-68,-78]){const l=new THREE.PointLight(0xffc5e5,26,16);l.position.set(0,6.6,z);scene.add(l);tunnelInteriorLights.push(l)}
 
  // No tunnel name or sign boards.
 
@@ -436,7 +437,14 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
  const flankW=halfW+2-bw;
  for(const sx of [-1,1])makeStaticCollider(sx*(bw+flankW/2),15,hillZFront-hillLen/2+5,flankW,30,hillLen);
  // Shift every tunnel-built scene object five units toward the entrance gate.
- for(let i=tunnelSceneStart;i<scene.children.length;i++)scene.children[i].position.z+=5;
+ // Keep the point lights in an explicit list so their world-space positions are shifted
+ // exactly once alongside the tunnel meshes and instanced fixtures.
+ const tunnelMoveZ=5;
+ for(let i=tunnelSceneStart;i<scene.children.length;i++){
+  const object=scene.children[i];
+  if(!tunnelInteriorLights.includes(object))object.position.z+=tunnelMoveZ;
+ }
+ for(const light of tunnelInteriorLights){light.position.z+=tunnelMoveZ;light.updateMatrixWorld(true)}
 }
 // Natural green edges around the expanded city: rolling hills, trees, shrubs and meadow clusters.
 {
