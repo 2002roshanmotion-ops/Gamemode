@@ -447,6 +447,9 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
  // exactly once alongside the tunnel meshes and instanced fixtures.
  for(let i=tunnelSceneStart;i<scene.children.length;i++){
   const object=scene.children[i];
+  // Mark every tunnel mesh/fixture so the later generic AABB pass cannot
+  // turn hollow arch geometry or instanced tunnel decorations into solid blockers.
+  object.userData.tunnelPart=true;
   if(!tunnelInteriorLights.includes(object))object.position.z+=tunnelMoveZ;
  }
  for(const light of tunnelInteriorLights){light.position.z+=tunnelMoveZ;light.updateMatrixWorld(true)}
@@ -839,6 +842,9 @@ if(physicsWorld){
  scene.updateMatrixWorld(true);
  let cityPropColliders=0;
  for(const object of scene.children){
+  // The tunnel is hollow by design; its dedicated side colliders protect the hill.
+  // Never approximate its arch, ribs, lights or instanced decorations with solid AABBs.
+  if(object.userData?.tunnelPart)continue;
   if(!object.isMesh||!object.geometry)continue;
   const bounds=new THREE.Box3().setFromObject(object);
   if(bounds.isEmpty())continue;
