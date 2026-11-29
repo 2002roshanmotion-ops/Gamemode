@@ -568,8 +568,10 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
 {
  const roadW=9.5,ringCenterZ=-30+56;
  const tunnelRoadStart=(tunnelZone.front+tunnelZone.back)/2;
- const roadLength=ringCenterZ-tunnelRoadStart;
- const roadMidZ=(ringCenterZ+tunnelRoadStart)/2;
+ // Finish at the far edge of the boulevard asphalt, not halfway through it.
+ const roadEndZ=ringCenterZ+roadW/2;
+ const roadLength=roadEndZ-tunnelRoadStart;
+ const roadMidZ=(roadEndZ+tunnelRoadStart)/2;
  // Use a flat road plane at the same height as the loop, not a raised box.
  // Extend to the loop centreline so the two asphalt surfaces overlap cleanly.
  const connector=new THREE.Mesh(new THREE.PlaneGeometry(roadW,roadLength),roadMat);
@@ -616,7 +618,9 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
  }
  for(let x=-ringHalfX+13;x<ringHalfX-10;x+=8){
   block(3.2,.018,.12,roadLine,x,.105,ringZ-ringHalfZ);
-  block(3.2,.018,.12,roadLine,x,.105,ringZ+ringHalfZ);
+  // Leave the front-side dashed marking open where the tunnel road joins.
+  // This prevents a transverse stripe from continuing through the junction.
+  if(Math.abs(x)>roadW/2+2.2)block(3.2,.018,.12,roadLine,x,.105,ringZ+ringHalfZ);
  }
 }
 // Keep a single straight central boulevard; remove both cross streets and their sidewalks.
