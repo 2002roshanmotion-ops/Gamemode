@@ -1138,7 +1138,7 @@ function updateCityTraffic(dt,now){
  updateCrossingSignals(now);
  for(const item of cityTraffic){
   const car=item.group;car.userData.phase+=dt*5;
-  let p,tangent,forwardX,forwardZ;
+  let p,tangent,forwardX,forwardZ,targetYaw=car.rotation.y;
   if(item.kind==='loop'){
    p=trafficLoop.getPointAt(item.progress);tangent=trafficLoop.getTangentAt(item.progress);
    forwardX=tangent.x;forwardZ=tangent.z;
@@ -1168,10 +1168,10 @@ function updateCityTraffic(dt,now){
     item.kind='straight';item.direction=atFront?1:-1;
     item.progress=THREE.MathUtils.clamp((31-p.z)/122,0,1);
     item.lane=(item.lane<0?-1:1)*1.75;
-    car.position.set(item.lane,.025,p.z);car.rotation.y=item.direction>0?Math.PI:0;
+    car.position.set(item.lane,.025,p.z);targetYaw=item.direction>0?Math.PI:0;
    }else{
     car.position.x=p.x-tangent.z*item.lane;car.position.z=p.z+tangent.x*item.lane;
-    car.rotation.y=Math.atan2(tangent.x,tangent.z);
+    targetYaw=Math.atan2(tangent.x,tangent.z);
    }
   }else{
    item.progress+=(item.speedNow/122)*dt*item.direction;
@@ -1182,12 +1182,15 @@ function updateCityTraffic(dt,now){
     item.kind='loop';item.progress=bestProgress;item.lane=(item.lane<0?-1:1)*1.65;
     p=trafficLoop.getPointAt(item.progress);tangent=trafficLoop.getTangentAt(item.progress);
     car.position.x=p.x-tangent.z*item.lane;car.position.z=p.z+tangent.x*item.lane;
-    car.rotation.y=Math.atan2(tangent.x,tangent.z);
+    targetYaw=Math.atan2(tangent.x,tangent.z);
    }else{
     car.position.x=item.lane;car.position.z=31-item.progress*122;
-    car.rotation.y=item.direction>0?Math.PI:0;
+    targetYaw=item.direction>0?Math.PI:0;
    }
   }
+  // Ease the car body into each bend and junction without snapping its heading.
+  const headingDelta=Math.atan2(Math.sin(targetYaw-car.rotation.y),Math.cos(targetYaw-car.rotation.y));
+  car.rotation.y+=headingDelta*(1-Math.exp(-dt*5.5));
   car.position.y=.025+(moving?Math.sin(car.userData.phase)*.008:0);
   const wheelSpin=dt*item.speedNow/.44;
   (car.userData.wheels||[]).forEach(w=>{w.rotation.x+=wheelSpin;});
