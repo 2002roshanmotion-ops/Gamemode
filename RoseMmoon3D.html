@@ -874,27 +874,38 @@ if(physicsWorld&&playerBody){
  if(jumpVelocity!==0||player.position.y>0){jumpVelocity-=18*dt;player.position.y=Math.max(0,player.position.y+jumpVelocity*dt);if(player.position.y===0)jumpVelocity=0}
 }
 limbs.forEach(l=>{let swing=moving?Math.sin(gait)*(input.run?1.12:.95)*l.side:Math.sin(now*.0015)*.018*l.side;l.legPivot.rotation.x=swing;l.armPivot.rotation.x=moving?-swing*.95:Math.sin(now*.0015)*.012*l.side});playerRig.position.y=0;playerRig.rotation.z=moving?THREE.MathUtils.clamp(-x*.055,-.07,.07):0;let orbitRadius=cameraDistance,camTarget=new THREE.Vector3(player.position.x+Math.sin(cameraYaw)*Math.cos(cameraPitch)*orbitRadius,player.position.y+1.55+Math.sin(cameraPitch)*orbitRadius,player.position.z+Math.cos(cameraYaw)*Math.cos(cameraPitch)*orbitRadius);if(player.position.z<tunnelZone.front&&player.position.z>tunnelZone.back&&Math.abs(player.position.x)<tunnelZone.halfW&&camTarget.z<tunnelZone.front-.5){camTarget.x=THREE.MathUtils.clamp(camTarget.x,-4.2,4.2);camTarget.y=Math.min(camTarget.y,6.4)}const followSmooth=1-Math.exp(-12*dt);camera.position.lerp(camTarget,followSmooth);camera.lookAt(player.position.x,player.position.y+1.55,player.position.z);// Decorative scenery animation removed.
-// Cats gather together and playfully chase each other in a little group.
+// Cats gather, chase, tumble, hop, pause and look at one another with varied playful behavior.
 cityCats.forEach((cat,i)=>{
  const t=now*.00032+cat.phase;
- const centerX=-10,centerZ=-25; // Keep their play area well off the central road and sidewalks.
+ const centerX=-10,centerZ=-25; // Play safely off the central road.
  const radius=2.8+Math.sin(t*.65+i)*1.15;
  const angle=t+i*Math.PI*.5;
  const targetX=centerX+Math.cos(angle)*radius;
  const targetZ=centerZ+Math.sin(angle)*radius;
- // Gradually bring each cat from its original spot into the group.
  if(!cat.gathered){cat.g.position.x+=(targetX-cat.g.position.x)*Math.min(1,dt*.65);cat.g.position.z+=(targetZ-cat.g.position.z)*Math.min(1,dt*.65);if(Math.hypot(cat.g.position.x-centerX,cat.g.position.z-centerZ)<8)cat.gathered=true;}
- else {cat.g.position.x+=(targetX-cat.g.position.x)*Math.min(1,dt*2.6);cat.g.position.z+=(targetZ-cat.g.position.z)*Math.min(1,dt*2.6);}
+ if(!cat.playState){cat.playState='chase';cat.playTimer=2+Math.random()*3;cat.rollDir=Math.random()<.5?-1:1;}
+ cat.playTimer-=dt;
+ if(cat.playTimer<=0){const choices=['chase','hop','roll','sit','look'];cat.playState=choices[Math.floor(Math.random()*choices.length)];cat.playTimer=cat.playState==='roll'?1.6+Math.random()*1.5:cat.playState==='sit'||cat.playState==='look'?1+Math.random()*2:.7+Math.random()*2.1;cat.rollDir=Math.random()<.5?-1:1;}
+ const isChase=cat.playState==='chase',isHop=cat.playState==='hop',isRoll=cat.playState==='roll',isSit=cat.playState==='sit',isLook=cat.playState==='look';
+ const moveFactor=isChase?2.7:isHop?3.1:isRoll?.65:isSit||isLook?.15:1;
+ cat.g.position.x+=(targetX-cat.g.position.x)*Math.min(1,dt*moveFactor);
+ cat.g.position.z+=(targetZ-cat.g.position.z)*Math.min(1,dt*moveFactor);
  const dx=targetX-cat.g.position.x,dz=targetZ-cat.g.position.z;
- cat.g.rotation.y=Math.atan2(dx,dz);
- const playfulBurst=Math.sin(now*.0011+cat.phase)>0.45?1.35:0.78;
- cat.g.position.y=Math.abs(Math.sin(now*.012+cat.phase))*0.075*playfulBurst;
- cat.tail.rotation.x=Math.sin(now*.006+cat.phase)*.18;
- cat.tail.rotation.y=Math.sin(now*.004+cat.phase)*.35;
- cat.tail.rotation.z=Math.sin(now*.005+cat.phase)*.22;
- cat.head.rotation.y=Math.sin(now*.003+cat.phase)*.28;
- cat.head.rotation.x=Math.sin(now*.005+cat.phase)*.08;
- cat.legs.forEach(leg=>{leg.pivot.rotation.x=Math.sin(now*.012+cat.phase+(leg.side===leg.frontBack?0:Math.PI))* (cat.gathered?.62:.35)*playfulBurst;});
+ if(isChase||isHop)cat.g.rotation.y+=(Math.atan2(dx,dz)-cat.g.rotation.y)*Math.min(1,dt*5);
+ const hop=Math.pow(Math.max(0,Math.sin(now*.009+cat.phase)),2)*.22*(isHop?2.2:1);
+ cat.g.position.y=hop+(isChase?Math.abs(Math.sin(now*.014+cat.phase))*.045:0);
+ // Rolling sideways on the grass, with tucked paws and a playful head tilt.
+ const rollProgress=isRoll?Math.sin((1-cat.playTimer/2.5)*Math.PI*2):0;
+ const targetRoll=isRoll?rollProgress*cat.rollDir*1.65:0;
+ cat.g.rotation.z+=(targetRoll-cat.g.rotation.z)*Math.min(1,dt*5);
+ cat.g.rotation.x+=((isRoll?Math.sin(now*.006+cat.phase)*.38:0)-cat.g.rotation.x)*Math.min(1,dt*4);
+ const legSwing=isChase?Math.sin(now*.015+cat.phase)*.65:isHop?Math.sin(now*.02+cat.phase)*.8:isRoll?Math.sin(now*.013+cat.phase)*.4:isSit?-.35:0;
+ cat.legs.forEach(leg=>{leg.pivot.rotation.x=legSwing*(leg.side===leg.frontBack?1:-1);leg.pivot.rotation.z=isRoll?leg.side*.22:0;});
+ cat.head.rotation.y=Math.sin(now*.003+cat.phase)*.24+(isLook?Math.sin(now*.007+cat.phase)*.45:0);
+ cat.head.rotation.x=(isHop?-.16:isSit?.12:0)+Math.sin(now*.005+cat.phase)*.06;
+ cat.tail.rotation.x=Math.sin(now*.006+cat.phase)*.22+(isRoll?.45:0);
+ cat.tail.rotation.y=Math.sin(now*.004+cat.phase)*.38;
+ cat.tail.rotation.z=Math.sin(now*.005+cat.phase)*.24+(isRoll?cat.rollDir*.5:0);
 });women.forEach(w=>{blinkCharacter(w.faceEyes,w.blinkState,now);if(w.pause>0){w.pause-=dt;w.lookPhase+=dt*2.2;w.g.rotation.y=w.lookBase+Math.sin(w.lookPhase)*.62;w.limbs.forEach(l=>{l.legPivot.rotation.x=Math.sin(w.lookPhase*.8)*.025*l.side;l.armPivot.rotation.x=Math.sin(w.lookPhase)*.035*l.side});w.body.position.y=Math.abs(Math.sin(w.lookPhase*1.4))*.018;return}w.phase+=dt*w.speed*7;w.g.position.z+=w.direction*w.speed*dt;if(w.g.position.z>w.originZ+w.range){w.g.position.z=w.originZ+w.range;w.direction=-1;w.pause=1.4+Math.random()*1.8;w.lookBase=Math.PI;w.lookPhase=0}else if(w.g.position.z<w.originZ-w.range){w.g.position.z=w.originZ-w.range;w.direction=1;w.pause=1.4+Math.random()*1.8;w.lookBase=0;w.lookPhase=0}w.g.rotation.y=w.direction>0?0:Math.PI;let swing=Math.sin(w.phase)*.72;w.limbs.forEach(l=>{l.legPivot.rotation.x=swing*l.side;l.armPivot.rotation.x=-swing*l.side*.9});w.body.position.y=Math.abs(Math.sin(w.phase*2))*.03});animateShopDoors(fashionDoors,Math.hypot(player.position.x-11,player.position.z+22.58)<6);animateShopDoors(handmadeDoors,Math.hypot(player.position.x+11,player.position.z+22.58)<6);let fashionDistance=Math.hypot(player.position.x-11,player.position.z+27),handmadeDistance=Math.hypot(player.position.x+11,player.position.z+27),nearFashion=fashionDistance<9,nearHandmade=handmadeDistance<9,near=nearFashion||nearHandmade;$('enter').classList.toggle('show',near);$('enter').textContent='ENTER SHOP';$('hint').textContent=nearFashion&&nearHandmade?'Choose a boutique':nearFashion?'RoseMmoon Fashion':nearHandmade?'Rosemoon Handmade':'Explore the city and find either RoseMmoon boutique'}renderer.render(scene,camera)}function finishCityLoading(){if(cityFinishQueued||!window.__roseCityReady)return;cityFinishQueued=true;if(window.__roseLoadProgress)window.__roseLoadProgress(100,'RoseMmoon City is ready!');$('loading').style.display='none';$('welcome').style.display='grid'}window.__roseCityReady=true;pendingLogoAssets=0;finishCityLoading();requestAnimationFrame(loop);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const q=savedSettings.quality||'medium';renderer.setPixelRatio(q==='low'?Math.min(devicePixelRatio,.85):q==='medium'?Math.min(devicePixelRatio,1.1):Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight)});
 }catch(cityBootError){console.error('RoseMmoon City boot failed:',cityBootError);window.__roseLoadError('City setup failed: '+(cityBootError&&cityBootError.message?cityBootError.message:String(cityBootError)));const pct=document.getElementById('loadingPercent');if(pct)pct.textContent='ERROR';const bar=document.getElementById('loadingBar');if(bar)bar.style.width='100%';document.getElementById('loading').style.display='grid';}
 </script></body></html>
