@@ -461,7 +461,7 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
 
 block(5,.12,160,roadMat,0,.02,-30);
 // Split the boulevard sidewalks at both loop-road crossings so the raised paving never covers the junctions.
-for(const seg of [{a:-110,b:-89.4},{a:-82.6,b:22.6},{a:29.4,b:50}]){
+for(const seg of [{a:-110,b:-93},{a:-79, b:19},{a:35,b:50}]){
  const len=seg.b-seg.a,mid=(seg.a+seg.b)/2;
  block(2.4,.16,len,sidewalkMat,-3.7,.1,mid);block(2.4,.16,len,sidewalkMat,3.7,.1,mid);
 }
@@ -489,8 +489,14 @@ for(const seg of [{a:-110,b:-89.4},{a:-82.6,b:22.6},{a:29.4,b:50}]){
  // Seamless junction patches join the straight centre boulevard to both sides
  // of the rounded perimeter loop, eliminating tiny visual gaps at crossings.
  for(const z of [ringZ-ringHalfZ,ringZ+ringHalfZ]){
-  // Broad, slightly raised asphalt junction pad: the straight boulevard and loop become one surface.
-  block(roadW*2.15,.045,roadW*2.15,roadMat,0,.065,z);
+  // Rebuild each crossing as one continuous asphalt throat through the full perimeter
+  // road and inner paving band. This removes the thin exposed-ground seams at the join.
+  block(roadW,.055,18,roadMat,0,.075,z);
+  // Continue the two boulevard pavements into the inner pedestrian path, without
+  // allowing raised paving to cover the driving lane.
+  for(const side of [-1,1]){
+   block(2.4,.035,7.5,sidewalkMat,side*3.7,.095,z+(z<ringZ?5.2:-5.2));
+  }
  }
  // Rounded pink paving bands outside the road loop.
  makeRoadRing(ringHalfX+roadW/2+1.8,ringHalfZ+roadW/2+1.8,13,ringHalfX+roadW/2,ringHalfZ+roadW/2,11,sidewalkMat,.07);
