@@ -578,6 +578,15 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
  centreRoad.position.set(0,.025,roadMidZ);
  centreRoad.receiveShadow=true;
  scene.add(centreRoad);
+ // Matching pink paving borders along both sides, same material and 1.8-unit width
+ // as the perimeter boulevard's paving bands.
+ for(const side of [-1,1]){
+  const edgeBand=new THREE.Mesh(new THREE.PlaneGeometry(1.8,roadLength),sidewalkMat);
+  edgeBand.rotation.x=-Math.PI/2;
+  edgeBand.position.set(side*(roadW/2+0.9),.07,roadMidZ);
+  edgeBand.receiveShadow=true;
+  scene.add(edgeBand);
+ }
  // One uninterrupted dashed centre marking from the front approach to the rear approach.
  for(let z=frontRoadEnd-5;z>rearRoadEnd+5;z-=8){
   const dash=new THREE.Mesh(new THREE.PlaneGeometry(.12,3.2),roadLine);
