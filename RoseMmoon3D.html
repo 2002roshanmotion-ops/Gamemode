@@ -1225,8 +1225,8 @@ function updateCityTraffic(dt,now){
     const start=car.position.clone(),startTangent=tangent.clone().normalize();
     const end=new THREE.Vector3(lane,.025,p.z+(direction>0?-9:9));
     const endTangent=new THREE.Vector3(0,0,direction>0?-1:1);
-    // Enter the centre road with a continuous forward-facing quarter turn.
-    const joinHandle=7.2;
+    // Compact junction turn: both endpoints are in the right-hand lane.
+    const joinHandle=3.4;
     item.kind='turn';item.turnCurve=new THREE.CubicBezierCurve3(
      start,
      start.clone().addScaledVector(startTangent,joinHandle),
@@ -1264,11 +1264,12 @@ function updateCityTraffic(dt,now){
     // corner turn instead of a long sweeping loop.
     bestProgress=(bestProgress+7/trafficLoopLength)%1;
     const loopPoint=trafficLoop.getPointAt(bestProgress),loopTangent=trafficLoop.getTangentAt(bestProgress);
-    const end=new THREE.Vector3(loopPoint.x-loopTangent.z*-1.65,.025,loopPoint.z+loopTangent.x*-1.65);
+    // Right-hand side of the clockwise perimeter lane.
+    const end=new THREE.Vector3(loopPoint.x+loopTangent.z*1.65,.025,loopPoint.z-loopTangent.x*1.65);
     const start=car.position.clone(),startTangent=new THREE.Vector3(0,0,item.direction>0?-1:1).normalize();
     const endTangent=loopTangent.clone().normalize();
-    // Short smooth connector that keeps the car facing forward.
-    const joinHandle=3.4;
+    // Compact connector; do not swing wide across the road.
+    const joinHandle=3.0;
     item.kind='turn';item.turnCurve=new THREE.CubicBezierCurve3(
      start,
      start.clone().addScaledVector(startTangent,joinHandle),
