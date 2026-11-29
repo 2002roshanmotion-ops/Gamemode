@@ -400,18 +400,6 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
  block(130,.3,15,grassMat,0,-.2,-102.5);
  const poleMat=M(0xd9a34e,.3,.65),bulbMat=new THREE.MeshStandardMaterial({color:0xffe1f1,emissive:0xff9fd0,emissiveIntensity:1.1,roughness:.3});
  for(const sx of [-1,1]){block(.18,2.6,.18,poleMat,sx*5.8,1.3,plazaZ);ball(.34,bulbMat,sx*5.8,2.75,plazaZ)}
- {
-  const stoneW=M(0xf7e8f0,.7),water=new THREE.MeshStandardMaterial({color:0xa9d8ff,roughness:.12,metalness:.1,transparent:true,opacity:.85});
-  const basin=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.4,.55,28),stoneW);basin.position.set(0,.3,plazaZ);scene.add(basin);
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(2.25,.09,8,28),gold);rim.rotation.x=Math.PI/2;rim.position.set(0,.58,plazaZ);scene.add(rim);
-  const pool=new THREE.Mesh(new THREE.CylinderGeometry(2.1,2.1,.04,28),water);pool.position.set(0,.5,plazaZ);scene.add(pool);
-  const column=new THREE.Mesh(new THREE.CylinderGeometry(.22,.4,1.9,14),stoneW);column.position.set(0,1.4,plazaZ);scene.add(column);
-  const bowl=new THREE.Mesh(new THREE.SphereGeometry(1,18,8,0,Math.PI*2,Math.PI/2,Math.PI/2),stoneW);bowl.material=stoneW.clone();bowl.material.side=THREE.DoubleSide;bowl.scale.set(1.1,.9,1.1);bowl.position.set(0,1.95,plazaZ);scene.add(bowl);
-  const bowlWater=new THREE.Mesh(new THREE.CylinderGeometry(.95,.95,.03,20),water);bowlWater.position.set(0,1.78,plazaZ);scene.add(bowlWater);
-  ball(.2,gold,0,2.45,plazaZ);
-  // Fountain is decorative only; remove its oversized invisible blocking box.
-  for(let k=0;k<8;k++){const a=k/8*Math.PI*2;plantShrub(Math.cos(a)*3.6,0,plazaZ+Math.sin(a)*3.6,.8);flowerPatch(Math.cos(a+.2)*3.7,plazaZ+Math.sin(a+.2)*3.7,3,.5,.2)}
- }
  flowerPatch(-9,hillZFront+2.4,7,1.1);flowerPatch(9,hillZFront+2.4,7,1.1);flowerPatch(-9,hillBack-2.4,7,1.1);flowerPatch(9,hillBack-2.4,7,1.1);
 
  // Natural boulders at the foot of each portal.
@@ -431,21 +419,7 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
  for(const z of [-67.5,-73.5,-79.5])block(2.2,.16,.4,bulbMat,0,bapex-.25,z);
  for(const z of [-68,-78]){const l=new THREE.PointLight(0xffc5e5,26,16);l.position.set(0,6.6,z);scene.add(l)}
 
- // Portal signs on the sloping faces (front: city side, back: meadow side).
- const makeSign=(title,sub)=>{
-  const cv=document.createElement('canvas');cv.width=1024;cv.height=240;const c=cv.getContext('2d');
-  const g=c.createLinearGradient(0,0,0,240);g.addColorStop(0,'#c8337f');g.addColorStop(1,'#8d1f5c');c.fillStyle=g;
-  c.beginPath();if(c.roundRect)c.roundRect(8,8,1008,224,48);else c.rect(8,8,1008,224);c.fill();
-  c.lineWidth=10;c.strokeStyle='#e9bd78';c.stroke();
-  c.fillStyle='#fff3f9';c.textAlign='center';c.textBaseline='middle';c.font='bold 100px Georgia';c.fillText(title,512,100);
-  c.fillStyle='#f7d9a0';c.font='bold 44px Georgia';c.fillText(sub,512,190);
-  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=2;return t;
- };
- const signGeo=new THREE.PlaneGeometry(7.2,1.9),tilt=Math.atan(.35);
- const frontSign=new THREE.Mesh(signGeo,new THREE.MeshBasicMaterial({map:makeSign('♛ RoseMmoon Tunnel','Through the hill to the garden'),side:THREE.DoubleSide,toneMapped:false}));
- frontSign.position.set(0,10.04,hillZFront-.35*10+.11);frontSign.rotation.x=-tilt;scene.add(frontSign);
- const backSign=new THREE.Mesh(signGeo,new THREE.MeshBasicMaterial({map:makeSign('RoseMmoon Meadow','Welcome to the garden'),side:THREE.DoubleSide,toneMapped:false}));
- backSign.rotation.order='YXZ';backSign.rotation.set(-tilt,Math.PI,0);backSign.position.set(0,10.04,hillBack+.35*10-.11);scene.add(backSign);
+ // No tunnel name or sign boards.
 
  // Ivy framing both portals, with a few hanging strands.
  const ivyCol=[0x4f9a68,0x62ad73,0x3f8559],ivy=[],strands=[];
