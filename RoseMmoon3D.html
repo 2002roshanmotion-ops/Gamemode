@@ -467,11 +467,17 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
 // Small ornamental garden props replaced by natural perimeter scenery.
 // Expanded luxury shopping district: detailed streets, lighting and architecture
 
-block(5,.12,160,roadMat,0,.02,-30);
-// Split the boulevard sidewalks at both loop-road crossings so the raised paving never covers the junctions.
-for(const seg of [{a:-110,b:-93},{a:-79, b:19},{a:35,b:50}]){
+// Central connector uses the exact asphalt width and road finish of the perimeter loop.
+block(5.2,.12,160,roadMat,0,.02,-30);
+// Matching pink pedestrian shoulders, interrupted only where the loop road crosses.
+for(const seg of [{a:-110,b:-93},{a:-79,b:19},{a:35,b:50}]){
  const len=seg.b-seg.a,mid=(seg.a+seg.b)/2;
- block(2.4,.16,len,sidewalkMat,-3.7,.1,mid);block(2.4,.16,len,sidewalkMat,3.7,.1,mid);
+ block(1.8,.16,len,sidewalkMat,-3.5,.1,mid);block(1.8,.16,len,sidewalkMat,3.5,.1,mid);
+}
+// Match the perimeter loop's dashed edge markings on both sides of the central connector.
+for(let z=-104;z<=44;z+=8){
+ block(.12,.018,3.2,roadLine,-2.5,.105,z);
+ block(.12,.018,3.2,roadLine,2.5,.105,z);
 }
 // Rounded perimeter boulevard with smooth quarter-circle corners and a continuous centre-road connection.
 {
@@ -503,7 +509,7 @@ for(const seg of [{a:-110,b:-93},{a:-79, b:19},{a:35,b:50}]){
   // Continue the two boulevard pavements into the inner pedestrian path, without
   // allowing raised paving to cover the driving lane.
   for(const side of [-1,1]){
-   block(2.4,.035,7.5,sidewalkMat,side*3.7,.095,z+(z<ringZ?5.2:-5.2));
+   block(1.8,.035,7.5,sidewalkMat,side*3.5,.095,z+(z<ringZ?5.2:-5.2));
   }
  }
  // Rounded pink paving bands outside the road loop.
