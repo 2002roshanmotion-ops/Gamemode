@@ -146,11 +146,8 @@ function makeShopInterior(cx,cz,w,d,floorColor){
  block(3.35,.08,1.25,trim,cx,1.08,cz-1.5);
 }
 function makeShopForecourt(cx,frontZ,w,d){
- const tile=M(0xf3c3df,.55),edge=M(0xd9a34e,.3,.5);
- block(w,.12,d,tile,cx,.02,frontZ+d/2);makeStaticCollider(cx,.02,frontZ+d/2,w,.12,d);
- // Neat gold edge strips along the sides and far edge, no raised curb.
- block(.12,.05,d,edge,cx-w/2,.105,frontZ+d/2);block(.12,.05,d,edge,cx+w/2,.105,frontZ+d/2);block(w,.05,.12,edge,cx,.105,frontZ+d);
- for(let k=1;k<4;k++)block(.025,.015,d-.25,M(0xffeaf5,.7),cx-w/2+k*w/4,.09,frontZ+d/2);
+ // Removed the pale carpet-like forecourt tile, trim, decorative lines, and its collision.
+ // Keep the entrance open on the existing ground surface.
 }
 function animateShopDoors(pair,isNear){const open=isNear?1.18:0;pair.userData.hinges.forEach(h=>{const target=-h.userData.side*open;h.rotation.y+=(target-h.rotation.y)*.12});}
 function makeShopDoors(centerX,centerY,frontZ){
