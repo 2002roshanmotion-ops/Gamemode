@@ -561,16 +561,27 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
 // Small ornamental garden props replaced by natural perimeter scenery.
 // Expanded luxury shopping district: detailed streets, lighting and architecture
 
-// One straight access road connects the tunnel midpoint to the front side of the perimeter boulevard.
+// One continuous-width asphalt connector runs from the tunnel centre to the
+// centreline of the front side of the perimeter boulevard.
 {
+ const roadW=9.5,ringCenterZ=-30+56;
  const tunnelRoadStart=(tunnelZone.front+tunnelZone.back)/2;
- const frontRoadJoin=-30+56-(9.5/2);
- const roadLength=frontRoadJoin-tunnelRoadStart;
- const roadMidZ=(frontRoadJoin+tunnelRoadStart)/2;
- block(9.5,.05,roadLength,roadMat,0,.025,roadMidZ);
- // Subtle broken centre markings guide the straight route without adding extra roads.
- for(let z=tunnelRoadStart+5;z<frontRoadJoin-2;z+=9){
-  block(.13,.018,3.4,roadLine,0,.06,z);
+ const roadLength=ringCenterZ-tunnelRoadStart;
+ const roadMidZ=(ringCenterZ+tunnelRoadStart)/2;
+ // Use a flat road plane at the same height as the loop, not a raised box.
+ // Extend to the loop centreline so the two asphalt surfaces overlap cleanly.
+ const connector=new THREE.Mesh(new THREE.PlaneGeometry(roadW,roadLength),roadMat);
+ connector.rotation.x=-Math.PI/2;
+ connector.position.set(0,.027,roadMidZ);
+ connector.receiveShadow=true;
+ scene.add(connector);
+ // Match the boulevard's narrow broken centre markings; stop before the junction
+ // so the front loop's own markings remain visually clear.
+ for(let z=tunnelRoadStart+5;z<ringCenterZ-5;z+=8){
+  const dash=new THREE.Mesh(new THREE.PlaneGeometry(.12,3.2),roadLine);
+  dash.rotation.x=-Math.PI/2;
+  dash.position.set(0,.046,z);
+  scene.add(dash);
  }
 }
 // Rounded perimeter boulevard with smooth quarter-circle corners and a continuous centre-road connection.
