@@ -386,11 +386,7 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
  for(let k=0;k<12;k++){const p=onHill(3+rnd(29),7+rnd(15));flowerPatch(p.x,p.z,4,.7,p.y+.02)}
  inst(new THREE.IcosahedronGeometry(1,0),M(0xffffff,.95),Array.from({length:20},()=>{const p=onHill(1+rnd(33),5+rnd(19));const s=rr(.45,1.1);return {x:p.x,y:p.y-.1,z:p.z,sx:s*1.2,sy:s*.8,sz:s,ry:rr(0,6),c:pick([0x817d8b,0x9b96a3,0x8a8594])}}));
 
- // Road and pavements run from the end of the boulevard, through the tunnel, to the plaza.
- const roadLen=40,roadZ=-77;
- block(5,.12,roadLen,roadMat,0,.02,roadZ);
- block(2.4,.16,roadLen,sidewalkMat,-3.7,.1,roadZ);block(2.4,.16,roadLen,sidewalkMat,3.7,.1,roadZ);
- for(const sx of [-1,1])block(.08,.18,roadLen,gold,sx*2.52,.1,roadZ);
+ // Tunnel centre asphalt strip and gold edge lines removed; keep the side pavements.
 
  // Keep the tunnel exit clear: no fountain base, plaza rim, decorative lamps or flower beds.
  const plazaZ=hillBack-6.6;
