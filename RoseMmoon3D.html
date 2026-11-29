@@ -883,18 +883,26 @@ cityCats.forEach((cat,i)=>{
  const targetX=centerX+Math.cos(angle)*radius;
  const targetZ=Math.min(centerZ+Math.sin(angle)*radius,-27.5); // Hard boundary keeps cats outside the shop entrance.
  if(!cat.gathered){cat.g.position.x+=(targetX-cat.g.position.x)*Math.min(1,dt*.65);cat.g.position.z+=(targetZ-cat.g.position.z)*Math.min(1,dt*.65);if(Math.hypot(cat.g.position.x-centerX,cat.g.position.z-centerZ)<8)cat.gathered=true;}
+ // They stay relaxed around walking; nearby running makes them scatter playfully.
+ const playerGap=Math.hypot(cat.g.position.x-player.position.x,cat.g.position.z-player.position.z);
+ const playerRunning=started&&!open&&input.run&&Math.hypot(input.x,input.y)>.12;
+ const flee=playerRunning&&playerGap<8;
  if(!cat.playState){cat.playState='chase';cat.playTimer=2+Math.random()*3;cat.rollDir=Math.random()<.5?-1:1;}
  cat.playTimer-=dt;
  if(cat.playTimer<=0){const choices=['chase','hop','roll','sit','look'];cat.playState=choices[Math.floor(Math.random()*choices.length)];cat.playTimer=cat.playState==='roll'?1.6+Math.random()*1.5:cat.playState==='sit'||cat.playState==='look'?1+Math.random()*2:.7+Math.random()*2.1;cat.rollDir=Math.random()<.5?-1:1;}
  const isChase=cat.playState==='chase',isHop=cat.playState==='hop',isRoll=cat.playState==='roll',isSit=cat.playState==='sit',isLook=cat.playState==='look';
- const moveFactor=isChase?2.7:isHop?3.1:isRoll?.65:isSit||isLook?.15:1;
- cat.g.position.x+=(targetX-cat.g.position.x)*Math.min(1,dt*moveFactor);
- cat.g.position.z+=(targetZ-cat.g.position.z)*Math.min(1,dt*moveFactor);
- const dx=targetX-cat.g.position.x,dz=targetZ-cat.g.position.z;
- if(isChase||isHop)cat.g.rotation.y+=(Math.atan2(dx,dz)-cat.g.rotation.y)*Math.min(1,dt*5);
+ const moveFactor=flee?5.2:isChase?2.7:isHop?3.1:isRoll?.65:isSit||isLook?.15:1;
+ let moveTargetX=targetX,moveTargetZ=targetZ;
+ if(flee){const awayX=cat.g.position.x-player.position.x,awayZ=cat.g.position.z-player.position.z,awayLen=Math.max(.01,Math.hypot(awayX,awayZ));moveTargetX=cat.g.position.x+awayX/awayLen*5;moveTargetZ=cat.g.position.z+awayZ/awayLen*5;}
+ // Restrict all cat movement to the play area in front of the shop.
+ moveTargetX=THREE.MathUtils.clamp(moveTargetX,-20,-2);
+ moveTargetZ=THREE.MathUtils.clamp(moveTargetZ,-39,-27.6);
+ cat.g.position.x+=(moveTargetX-cat.g.position.x)*Math.min(1,dt*moveFactor);
+ cat.g.position.z+=(moveTargetZ-cat.g.position.z)*Math.min(1,dt*moveFactor);
+ const dx=moveTargetX-cat.g.position.x,dz=moveTargetZ-cat.g.position.z;
+ if(flee||isChase||isHop)cat.g.rotation.y+=(Math.atan2(dx,dz)-cat.g.rotation.y)*Math.min(1,dt*5);
  const hop=Math.pow(Math.max(0,Math.sin(now*.009+cat.phase)),2)*.22*(isHop?2.2:1);
- cat.g.position.y=hop+(isChase?Math.abs(Math.sin(now*.014+cat.phase))*.045:0);
- // Rolling sideways on the grass, with tucked paws and a playful head tilt.
+ cat.g.position.y=hop+(flee?Math.abs(Math.sin(now*.02+cat.phase))*.11:isChase?Math.abs(Math.sin(now*.014+cat.phase))*.045:0); // Rolling sideways on the grass, with tucked paws and a playful head tilt.
  const rollProgress=isRoll?Math.sin((1-cat.playTimer/2.5)*Math.PI*2):0;
  const targetRoll=isRoll?rollProgress*cat.rollDir*1.65:0;
  cat.g.rotation.z+=(targetRoll-cat.g.rotation.z)*Math.min(1,dt*5);
