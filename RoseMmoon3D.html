@@ -486,30 +486,36 @@ const tunnelZone={front:-58,back:-86.4,halfW:5.2};   // used by the tunnel and b
 // Small ornamental garden props replaced by natural perimeter scenery.
 // Expanded luxury shopping district: detailed streets, lighting and architecture
 
-block(5,.12,108,roadMat,0,.02,-49);
-block(2.4,.16,108,sidewalkMat,-3.7,.1,-49);block(2.4,.16,108,sidewalkMat,3.7,.1,-49);
-// Four-sided perimeter road: a continuous loop around the whole city map.
+block(5,.12,160,roadMat,0,.02,-30);
+block(2.4,.16,160,sidewalkMat,-3.7,.1,-30);block(2.4,.16,160,sidewalkMat,3.7,.1,-30);
+// Rounded perimeter boulevard with smooth quarter-circle corners and a continuous centre-road connection.
 {
- const ringX=56,ringZ=-30,ringHalfZ=56,ringHalfX=56,roadW=5.2,walkW=1.8;
- // Asphalt loop.
- block(roadW,.14,ringHalfZ*2,roadMat,-ringX,.025,ringZ);
- block(roadW,.14,ringHalfZ*2,roadMat, ringX,.025,ringZ);
- block(ringHalfX*2,.14,roadW,roadMat,0,.025,ringZ-ringHalfZ);
- block(ringHalfX*2,.14,roadW,roadMat,0,.025,ringZ+ringHalfZ);
- // Continuous pale-pink sidewalks and gold edging frame the loop.
- for(const side of [-1,1]){
-  block(walkW,.16,ringHalfZ*2,sidewalkMat,side*(ringX+roadW/2+walkW/2),.07,ringZ);
-  block(walkW,.16,ringHalfZ*2,sidewalkMat,side*(ringX-roadW/2-walkW/2),.07,ringZ);
- }
- for(const side of [-1,1]){
-  block(ringHalfX*2,.16,walkW,sidewalkMat,0,.07,ringZ+side*(ringHalfZ+roadW/2+walkW/2));
-  block(ringHalfX*2,.16,walkW,sidewalkMat,0,.07,ringZ+side*(ringHalfZ-roadW/2-walkW/2));
- }
- // Broken white lane markings on each straight.
- for(let z=ringZ-ringHalfZ+3;z<ringZ+ringHalfZ-2;z+=8){
+ const ringX=56,ringZ=-30,ringHalfZ=56,ringHalfX=56,roadW=5.2;
+ const roundedRect=(halfW,halfD,radius)=>{
+  const sh=new THREE.Shape(),x=halfW,z=halfD,r=Math.min(radius,halfW,halfD);
+  sh.moveTo(-x+r,-z);sh.lineTo(x-r,-z);sh.quadraticCurveTo(x,-z,x,-z+r);
+  sh.lineTo(x,z-r);sh.quadraticCurveTo(x,z,x-r,z);
+  sh.lineTo(-x+r,z);sh.quadraticCurveTo(-x,z,-x,z-r);
+  sh.lineTo(-x,-z+r);sh.quadraticCurveTo(-x,-z,-x+r,-z);
+  return sh;
+ };
+ const makeRoadRing=(outerX,outerZ,outerR,innerX,innerZ,innerR,material,y)=>{
+  const shape=roundedRect(outerX,outerZ,outerR),hole=roundedRect(innerX,innerZ,innerR);
+  hole.getPoints(48).reverse();
+  const path=new THREE.Path();const pts=hole.getPoints(48);path.setFromPoints(pts);shape.holes.push(path);
+  const geo=new THREE.ShapeGeometry(shape,12);geo.rotateX(-Math.PI/2);
+  const mesh=new THREE.Mesh(geo,material);mesh.position.set(0,y,ringZ);mesh.receiveShadow=true;scene.add(mesh);return mesh;
+ };
+ // Asphalt is a true rounded rectangular loop, not four overlapping square-ended slabs.
+ makeRoadRing(ringHalfX+roadW/2,ringHalfZ+roadW/2,11,ringHalfX-roadW/2,ringHalfZ-roadW/2,5.8,roadMat,.025);
+ // Rounded pink paving bands outside the road loop.
+ makeRoadRing(ringHalfX+roadW/2+1.8,ringHalfZ+roadW/2+1.8,13,ringHalfX+roadW/2,ringHalfZ+roadW/2,11,sidewalkMat,.07);
+ makeRoadRing(ringHalfX-roadW/2,ringHalfZ-roadW/2,5.8,ringHalfX-roadW/2-1.8,ringHalfZ-roadW/2-1.8,4,sidewalkMat,.07);
+ // Dashed markings on straight sections; stop before the curved corners.
+ for(let z=ringZ-ringHalfZ+13;z<ringZ+ringHalfZ-10;z+=8){
   block(.12,.018,3.2,roadLine,-ringX,.105,z);block(.12,.018,3.2,roadLine,ringX,.105,z);
  }
- for(let x=-ringHalfX+3;x<ringHalfX-2;x+=8){
+ for(let x=-ringHalfX+13;x<ringHalfX-10;x+=8){
   block(3.2,.018,.12,roadLine,x,.105,ringZ-ringHalfZ);
   block(3.2,.018,.12,roadLine,x,.105,ringZ+ringHalfZ);
  }
