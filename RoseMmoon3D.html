@@ -335,7 +335,8 @@ pave.needsUpdate=true;roadMat.needsUpdate=true;sidewalkMat.needsUpdate=true;gras
 // Hill with a real, walkable tunnel straight ahead of the entrance gate.
 // The hill is one extruded outline (a bell-shaped hill with a tunnel notch cut into its base), so the bore is true
 // hollow geometry: you walk through the hill and come out on the far side onto a plaza with a fountain.
-const tunnelZone={front:-58,back:-86.4,halfW:5.2};   // used by the tunnel and by the camera while you walk through it
+const tunnelZone={front:-53,back:-81.4,halfW:5.2};
+const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the camera while you walk through it
 {
  const hillZFront=tunnelZone.front-.4,hillLen=28,halfW=40,hillH=22,hillBack=hillZFront-hillLen;   // hill base: x ±40, z -58.4 … -86.4
  const bw=tunnelZone.halfW,bwall=3.4,bapex=bwall+bw;                   // tunnel: 10.4 wide, 8.6 high at the crown
@@ -378,7 +379,7 @@ const tunnelZone={front:-58,back:-86.4,halfW:5.2};   // used by the tunnel and b
  hill.position.set(0,0,hillBack);scene.add(hill);
 
  // Life on the hill: trees, grass, flowers and rock outcrops planted exactly on the mesh vertices.
- const onHill=(i,j)=>{const x=-halfW+i*(2*halfW)/34,w=warp(x,outerY(x),j,false);return {x,y:w[0],z:hillBack+w[1]}};
+ const onHill=(i,j)=>{const x=-halfW+i*(2*halfW)/34,w=warp(x,outerY(x),j,false);return {x,y:w[0],z:hillBack+w[1]+5}};
  const rnd=n=>Math.floor(Math.random()*n);
  for(let k=0;k<14;k++){const p=onHill(2+rnd(31),7+rnd(15));if(p.y>2)plantTree(p.x,p.y-.35,p.z,rr(1.1,1.8),{shadow:false})}
  for(let k=0;k<90;k++){const p=onHill(1+rnd(33),6+rnd(17));tuft(p.x,p.y-.05,p.z,rr(.9,1.4))}
@@ -461,9 +462,11 @@ const tunnelZone={front:-58,back:-86.4,halfW:5.2};   // used by the tunnel and b
  inst(new THREE.ConeGeometry(.06,.9,4),M(0xffffff,.9),strands);
 
  // Physics: floor under the tunnel and plaza, plus solid hill either side of the bore so you stay on the road.
- makeStaticCollider(0,-.2,-95,100,.4,60);
+ makeStaticCollider(0,-.2,-90,100,.4,60);
  const flankW=halfW+2-bw;
- for(const sx of [-1,1])makeStaticCollider(sx*(bw+flankW/2),15,hillZFront-hillLen/2,flankW,30,hillLen);
+ for(const sx of [-1,1])makeStaticCollider(sx*(bw+flankW/2),15,hillZFront-hillLen/2+5,flankW,30,hillLen);
+ // Shift every tunnel-built scene object five units toward the entrance gate.
+ for(let i=tunnelSceneStart;i<scene.children.length;i++)scene.children[i].position.z+=5;
 }
 // Natural green edges around the expanded city: rolling hills, trees, shrubs and meadow clusters.
 {
