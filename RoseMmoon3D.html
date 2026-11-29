@@ -1100,9 +1100,10 @@ function pedestrianWalkOpen(crossing,now){return ((now/1000+crossing.offset)%18)
 const trafficSignalMaterials=[];
 function buildCrossing(crossing){
  const z=crossing.z;
+ const zebraPaint=new THREE.MeshStandardMaterial({color:0xfaf7f7,roughness:.82});
  for(let i=-4;i<=4;i++){
-  const stripe=new THREE.Mesh(new THREE.PlaneGeometry(.72,.72),new THREE.MeshStandardMaterial({color:0xfaf7f7,roughness:.82}));
-  stripe.rotation.x=-Math.PI/2;stripe.position.set(i*1.02,.205,z);stripe.receiveShadow=true;scene.add(stripe);
+  const stripe=new THREE.Mesh(new THREE.PlaneGeometry(9.2,.58),zebraPaint);
+  stripe.rotation.x=-Math.PI/2;stripe.position.set(0,.205,z+i*.78);stripe.receiveShadow=true;scene.add(stripe);
  }
  for(const side of [-1,1]){
   const signalHousing=M(0x24232b,.42,.12);
