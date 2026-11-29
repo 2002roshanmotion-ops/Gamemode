@@ -666,7 +666,7 @@ const roadBuildStart=scene.children.length;
   // default 0..1 stretched mapping. Both sections now use the same texture scale.
   const gp=geo.attributes.position,gu=geo.attributes.uv;
   if(material===roadMat){
-   for(let i=0;i<gp.count;i++)gu.setXY(i,gp.getX(i),gp.getY(i)+ringZ+30);
+   for(let i=0;i<gp.count;i++)gu.setXY(i,gp.getX(i),-gp.getY(i)+ringZ+30);
    gu.needsUpdate=true;
   }
   geo.rotateX(-Math.PI/2);
@@ -699,7 +699,11 @@ const roadBuildStart=scene.children.length;
  const roadW=9.5,ringCenterZ=-30,ringHalfZ=56;
  const front=ringCenterZ+ringHalfZ+roadW/2,rear=ringCenterZ-ringHalfZ-roadW/2;
  const length=front-rear,mid=(front+rear)/2;
- const cleanLane=new THREE.Mesh(new THREE.PlaneGeometry(roadW,length),roadMat);
+ const cleanGeo=new THREE.PlaneGeometry(roadW,length);
+ const cleanPos=cleanGeo.attributes.position,cleanUv=cleanGeo.attributes.uv;
+ for(let i=0;i<cleanPos.count;i++)cleanUv.setXY(i,cleanPos.getX(i),mid-cleanPos.getY(i)+30);
+ cleanUv.needsUpdate=true;
+ const cleanLane=new THREE.Mesh(cleanGeo,roadMat);
  cleanLane.rotation.x=-Math.PI/2;
  cleanLane.position.set(0,.18,mid);
  cleanLane.receiveShadow=true;scene.add(cleanLane);
