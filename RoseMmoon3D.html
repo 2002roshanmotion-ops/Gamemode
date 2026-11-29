@@ -492,6 +492,59 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
   // soft, low shrub ring at selected tree bases
   if(Math.random()>.5)for(let k=0;k<3;k++)ball(.48*s,leafMats[(k+1)%leafMats.length],x+(Math.random()-.5)*1.5*s,.42*s,z+(Math.random()-.5)*1.5*s,1,.65,1);
  }
+
+ // Large natural mountain ridges around the outer city: sculpted terrain, not simple spheres.
+ // The inner edges start well beyond the perimeter road and sidewalk, leaving a broad open buffer.
+ {
+  const mountainLow=new THREE.Color(0x526f58),mountainMid=new THREE.Color(0x78936b),mountainHigh=new THREE.Color(0x9aa17c),rockTone=new THREE.Color(0x858477);
+  const hillMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0});
+  const ridge=(axis,fixed,inner,outer,start,end,seed)=>{
+   const along=104,across=24,verts=[],colors=[],indices=[];
+   const peaks=[];
+   for(let p=0;p<7;p++){
+    const t=(p+.35+((seed*13+p*7)%9)/15)/7;
+    peaks.push({at:t,amp:22+((p*11+seed*7)%13),spread:.075+((p+seed)%3)*.012});
+   }
+   for(let j=0;j<=along;j++){
+    const u=j/along,coord=start+(end-start)*u;
+    for(let i=0;i<=across;i++){
+     const v=i/across,acrossCoord=inner+(outer-inner)*v;
+     const envelope=Math.pow(Math.max(0,Math.sin(Math.PI*v)),.82);
+     let profile=.24;
+     for(const p of peaks){const d=(u-p.at)/p.spread;profile+=Math.exp(-d*d*.5)*p.amp/32}
+     const broad=(.76+.24*Math.sin(u*Math.PI*3+seed));
+     const noise=(Math.sin(u*49+v*21+seed)*1.1+Math.sin(u*91-v*37+seed*3)*.48+Math.cos(u*23+v*63)*.55)*envelope;
+     const height=Math.max(0,envelope*(profile* broad*23+noise));
+     const x=axis==="x"?acrossCoord:coord;
+     const z=axis==="x"?coord:acrossCoord;
+     verts.push(x,height-.08,z);
+     const h=Math.min(1,height/34);
+     const col=new THREE.Color();
+     if(h<.55)col.lerpColors(mountainLow,mountainMid,h/.55);
+     else col.lerpColors(mountainMid,mountainHigh,(h-.55)/.45);
+     const stone=Math.max(0,(h-.78)*2.8);
+     col.lerp(rockTone,stone*.62);
+     const fleck=(Math.sin(u*177+v*131+seed)*.025);
+     col.offsetHSL(0,fleck,fleck);
+     colors.push(col.r,col.g,col.b);
+    }
+   }
+   for(let j=0;j<along;j++)for(let i=0;i<across;i++){
+    const a=j*(across+1)+i,b=a+across+1;
+    indices.push(a,b,a+1,b,b+1,a+1);
+   }
+   const geo=new THREE.BufferGeometry();
+   geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));
+   geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+   geo.setIndex(indices);geo.computeVertexNormals();
+   const mesh=new THREE.Mesh(geo,hillMat);mesh.receiveShadow=true;mesh.castShadow=true;scene.add(mesh);
+  };
+  // Four wide mountain belts frame the city. Their inner toes stay outside the road loop.
+  ridge("x",0,69,111,-145,85,2);
+  ridge("x",0,-69,-111,-145,85,5);
+  ridge("z",0,34,80,-115,115,8);
+  ridge("z",0,-94,-140,-115,115,11);
+ }
  // Keep a wide, completely empty buffer around the road and both sidewalk bands.
  // All new scenery begins well beyond the outer sidewalk edge (about 20+ units away).
  for(let i=0;i<6;i++){let z=-82+i*21;tree(-84-Math.random()*2,z,.8+Math.random()*.55);tree(84+Math.random()*2,z,.8+Math.random()*.55)}
