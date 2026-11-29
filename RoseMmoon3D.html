@@ -580,15 +580,18 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
  scene.add(centreRoad);
  // Matching pink paving borders along both sides, same material and 1.8-unit width
  // as the perimeter boulevard's paving bands.
+ // Extend the side paving through the perimeter's outer and inner paving bands so the
+ // junctions meet flush. Matching openings are cut into those bands below.
+ const borderLength=roadLength+3.6;
+ const borderMidZ=roadMidZ;
  for(const side of [-1,1]){
-  // Use the exact same world-aligned UV coordinates as ShapeGeometry on the perimeter paving ring.
-  const edgeGeo=new THREE.PlaneGeometry(1.8,roadLength);
+  const edgeGeo=new THREE.PlaneGeometry(1.8,borderLength);
   const edgePos=edgeGeo.attributes.position,edgeUv=edgeGeo.attributes.uv;
-  for(let i=0;i<edgePos.count;i++)edgeUv.setXY(i,edgePos.getX(i),roadMidZ-edgePos.getY(i)-ringCenterZ);
+  for(let i=0;i<edgePos.count;i++)edgeUv.setXY(i,edgePos.getX(i),borderMidZ-edgePos.getY(i)-ringCenterZ);
   edgeUv.needsUpdate=true;
   const edgeBand=new THREE.Mesh(edgeGeo,sidewalkMat);
   edgeBand.rotation.x=-Math.PI/2;
-  edgeBand.position.set(side*(roadW/2+0.9),.07,roadMidZ);
+  edgeBand.position.set(side*(roadW/2+0.9),.07,borderMidZ);
   edgeBand.receiveShadow=true;
   scene.add(edgeBand);
  }
@@ -610,11 +613,18 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
   sh.lineTo(-x,-z+r);sh.quadraticCurveTo(-x,-z,-x+r,-z);
   return sh;
  };
- const makeRoadRing=(outerX,outerZ,outerR,innerX,innerZ,innerR,material,y)=>{
+ const makeRoadRing=(outerX,outerZ,outerR,innerX,innerZ,innerR,material,y,connectorOpenings=[])=>{
   const shape=roundedRect(outerX,outerZ,outerR),hole=roundedRect(innerX,innerZ,innerR);
-  // ShapeGeometry requires the hole contour to run in the opposite direction.
+  // ShapeGeometry requires every hole contour to run in the opposite direction.
   const pts=hole.getPoints(64).reverse();
   const path=new THREE.Path();path.setFromPoints(pts);shape.holes.push(path);
+  // Remove only the exact connector-width sections of paving at the four road junctions.
+  // The centre-road border strips fill these openings edge-to-edge without overlapping.
+  for(const opening of connectorOpenings){
+   const cut=new THREE.Path(),x=opening.halfWidth,z=opening.centerZ,h=opening.halfDepth;
+   cut.moveTo(-x,z-h);cut.lineTo(-x,z+h);cut.lineTo(x,z+h);cut.lineTo(x,z-h);cut.lineTo(-x,z-h);
+   shape.holes.push(cut);
+  }
   const geo=new THREE.ShapeGeometry(shape,12);geo.rotateX(-Math.PI/2);
   const mesh=new THREE.Mesh(geo,material);mesh.position.set(0,y,ringZ);mesh.receiveShadow=true;scene.add(mesh);return mesh;
  };
@@ -622,8 +632,11 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
  makeRoadRing(ringHalfX+roadW/2,ringHalfZ+roadW/2,11,ringHalfX-roadW/2,ringHalfZ-roadW/2,5.8,roadMat,.025);
  // No centre-road junction patches; the perimeter loop remains uninterrupted.
  // Rounded pink paving bands outside the road loop.
- makeRoadRing(ringHalfX+roadW/2+1.8,ringHalfZ+roadW/2+1.8,13,ringHalfX+roadW/2,ringHalfZ+roadW/2,11,sidewalkMat,.07);
- makeRoadRing(ringHalfX-roadW/2,ringHalfZ-roadW/2,5.8,ringHalfX-roadW/2-1.8,ringHalfZ-roadW/2-1.8,4,sidewalkMat,.07);
+ const connectorHalfWidth=roadW/2+1.8;
+ const outerBandOpenings=[{centerZ:ringHalfZ+roadW/2+0.9,halfWidth:connectorHalfWidth,halfDepth:1.05},{centerZ:-ringHalfZ-roadW/2-0.9,halfWidth:connectorHalfWidth,halfDepth:1.05}];
+ const innerBandOpenings=[{centerZ:ringHalfZ-roadW/2-0.9,halfWidth:connectorHalfWidth,halfDepth:1.05},{centerZ:-ringHalfZ+roadW/2+0.9,halfWidth:connectorHalfWidth,halfDepth:1.05}];
+ makeRoadRing(ringHalfX+roadW/2+1.8,ringHalfZ+roadW/2+1.8,13,ringHalfX+roadW/2,ringHalfZ+roadW/2,11,sidewalkMat,.07,outerBandOpenings);
+ makeRoadRing(ringHalfX-roadW/2,ringHalfZ-roadW/2,5.8,ringHalfX-roadW/2-1.8,ringHalfZ-roadW/2-1.8,4,sidewalkMat,.07,innerBandOpenings);
  // Dashed markings on straight sections; stop before the curved corners.
  for(let z=ringZ-ringHalfZ+13;z<ringZ+ringHalfZ-10;z+=8){
   block(.12,.018,3.2,roadLine,-ringX,.105,z);block(.12,.018,3.2,roadLine,ringX,.105,z);
