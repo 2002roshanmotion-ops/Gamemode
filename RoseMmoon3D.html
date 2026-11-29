@@ -86,7 +86,7 @@ function makeCuteCat(x,z,coatColor,accentColor){
  const add=(geo,mat,pos,scale)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;g.add(m);return m};
  const addHead=(geo,mat,pos,scale)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;head.add(m);return m};
  add(new THREE.SphereGeometry(.34,20,16),coat,[0,.42,0],[1.12,.92,1.18]);
- add(new THREE.SphereGeometry(.25,18,14),cream,[0,.22,.2],[.9,.45,.9]);
+
  // Four clearly visible short legs with rounded paws, attached under the body.
  const legs=[];
  for(const side of [-1,1])for(const frontBack of [-1,1]){
