@@ -379,7 +379,7 @@ const tunnelZone={front:-58,back:-86.4,halfW:5.2};   // used by the tunnel and b
   c.fillStyle='#f7d9a0';c.font='bold 44px Georgia';c.fillText(sub,512,190);
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=2;return t;
  };
- const signGeo=new THREE.PlaneGeometry(6,1.4),tilt=Math.atan(.35);
+ const signGeo=new THREE.PlaneGeometry(7.2,1.68),tilt=Math.atan(.35);
  const frontSign=new THREE.Mesh(signGeo,new THREE.MeshBasicMaterial({map:makeSign('♛ RoseMmoon Tunnel','Through the hill to the garden'),side:THREE.DoubleSide,toneMapped:false}));
  frontSign.position.set(0,10.04,hillZFront-.35*10+.11);frontSign.rotation.x=-tilt;scene.add(frontSign);
  const backSign=new THREE.Mesh(signGeo,new THREE.MeshBasicMaterial({map:makeSign('RoseMmoon Meadow','Welcome to the garden'),side:THREE.DoubleSide,toneMapped:false}));
