@@ -791,6 +791,26 @@ women.forEach((w,i)=>{
  w.blinkState={nextBlink:performance.now()+Math.random()*2500,blinkStart:0};
 });
 
+// Give every static city prop a physical collision body, not just the shop walls.
+if(physicsWorld){
+ scene.updateMatrixWorld(true);
+ let cityPropColliders=0;
+ for(const object of scene.children){
+  if(!object.isMesh||!object.geometry)continue;
+  const bounds=new THREE.Box3().setFromObject(object);
+  if(bounds.isEmpty())continue;
+  const size=new THREE.Vector3(),center=new THREE.Vector3();
+  bounds.getSize(size);bounds.getCenter(center);
+  // Ignore the huge city ground slab; the dedicated ground collider handles it.
+  if(size.x>20||size.z>20||size.y<.06)continue;
+  const halfX=Math.max(.06,size.x/2),halfY=Math.max(.06,size.y/2),halfZ=Math.max(.06,size.z/2);
+  const body=new CANNON.Body({mass:0,material:physicsMaterials.ground});
+  body.addShape(new CANNON.Box(new CANNON.Vec3(halfX,halfY,halfZ)));
+  body.position.set(center.x,center.y,center.z);
+  physicsWorld.addBody(body);cityPropColliders++;
+ }
+ console.log('City prop colliders:',cityPropColliders);
+}
 player.position.set(0,0,3);
 if(physicsWorld){
  playerBody=new CANNON.Body({mass:1,material:physicsMaterials.player,linearDamping:.015,angularDamping:1,fixedRotation:true});
