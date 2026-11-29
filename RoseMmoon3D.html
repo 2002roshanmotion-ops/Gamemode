@@ -111,9 +111,11 @@ function makeShopShell(cx,cy,cz,w,h,d,wallColor){
  // Hollow building: solid side/back walls, with a real opening at the front.
  block(.28,h,d,wall,cx-w/2+.14,cy,cz);block(.28,h,d,wall,cx+w/2-.14,cy,cz);
  block(w,h,.28,wall,cx,cy,back+.14);
- // Front wall segments leave a clear 3.05m doorway.
+ // Front wall has solid side sections and a continuous wall header above the doorway.
  const segW=(w-3.05)/2;
  block(segW,h,.28,wall,cx-w/2+segW/2,cy,front-.14);block(segW,h,.28,wall,cx+w/2-segW/2,cy,front-.14);
+ const doorTop=2.25+4.65/2,headerH=(cy+h/2-doorTop);
+ block(3.05,headerH,.28,wall,cx,doorTop+headerH/2,front-.14);
  // Physical colliders match the wall geometry; the center doorway is intentionally clear.
  makeStaticCollider(cx-w/2+.14,cy,cz,.28,h,d);makeStaticCollider(cx+w/2-.14,cy,cz,.28,h,d);makeStaticCollider(cx,cy,back+.14,w,h,.28);
  makeStaticCollider(cx-w/2+segW/2,cy,front-.14,segW,h,.28);makeStaticCollider(cx+w/2-segW/2,cy,front-.14,segW,h,.28);
@@ -129,8 +131,7 @@ function makeShopShell(cx,cy,cz,w,h,d,wallColor){
  // Interior floor, trim, and a ceiling/roof slab; shop remains open through its doorway.
  block(w-.45,.12,d-.45,floor,cx,.06,cz);makeStaticCollider(cx,.08,cz,w-.45,.16,d-.45);
  block(w+.3,.38,d+.3,roof,cx,cy+h/2+.19,cz);
- // Gold framing at the entrance.
- for(const x of [cx-1.62,cx+1.62])block(.13,h-.25,.3,gold,x,cy,front+.04);
+ // Entrance surround lines removed for a clean, seamless wall.
 }
 function makeShopInterior(cx,cz,w,d,floorColor){
  const floorMat=M(floorColor,.52),shelfMat=M(0xf6bfdc,.48),trim=M(0xd9a34e,.32,.5);
