@@ -499,7 +499,33 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
  // Distant meadow flower beds stay in the outer landscape, never beside the road.
  for(const sx of [-1,1])for(const z of [-94,-68,-42,-16,10,34])flowerPatch(sx*88,z,12,2.8,.13);
  for(const z of [-116,56])for(let x=-72;x<=72;x+=24)flowerPatch(x,z,10,2.6,.13);
- // The main tunnel hill is intentionally preserved; no hills surround the perimeter road.
+ // Low rolling meadow mounds fill the far perimeter, well beyond the road and sidewalks.
+ // Keep every mound inside the boundary wall with a clear gap around the boulevard.
+ const meadowMats=[M(0x789d79,.96),M(0x86a982,.98),M(0x6f9474,.98),M(0x91b18b,.98)];
+ function meadowMound(x,z,sx,sz,seed=0){
+  const mound=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),meadowMats[seed%meadowMats.length]);
+  mound.position.set(x,-1.95,z);mound.scale.set(sx,2.9,sz);mound.receiveShadow=true;scene.add(mound);
+ }
+ // Side borders: low, staggered green rises behind the existing tree line.
+ for(let i=0;i<5;i++){
+  const z=-116+i*43;
+  meadowMound(-99+(i%2)*2,z,9.5,15,i);
+  meadowMound(99-(i%2)*2,z+10,9.5,15,i+1);
+ }
+ // Far ends: broad, gentle rises behind the distant flower beds.
+ for(let i=0;i<6;i++){
+  const x=-82+i*32.8;
+  meadowMound(x,-129+(i%2)*2,15,9.5,i+2);
+  meadowMound(-x,69-(i%2)*2,15,9.5,i+1);
+ }
+ // Small natural stone clusters sit on the meadow side of the trees, never beside the road.
+ const stoneMats=[M(0x9b978d,.96),M(0xb0a99b,.96),M(0x817e79,.98)];
+ for(const p of [[-104,-105],[104,-88],[-103,-20],[103,5],[-72,-132],[72,-130],[-40,68],[42,67]]){
+  const [x,z]=p,mat=stoneMats[Math.abs(Math.round(x+z))%stoneMats.length];
+  ball(.9,mat,x,.42,z,1.5,.65,1.05);
+  ball(.58,mat,x+(x<0?1.1:-1.1),.28,z+.9,.95,.55,.8);
+ }
+ // The main tunnel hill is intentionally preserved.
 }
 
 // Small ornamental garden props replaced by natural perimeter scenery.
