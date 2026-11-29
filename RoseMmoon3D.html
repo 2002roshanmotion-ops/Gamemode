@@ -457,9 +457,7 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
  // Preserve an open approach opposite the entrance gate; trees are scattered on all other edges.
  for(let i=0;i<15;i++){let z=-88+i*8.5;if(z<-57||z>-40){tree(-61-Math.random()*4,z,.75+Math.random()*.65);tree(61+Math.random()*4,z,.75+Math.random()*.65)}}
  for(let i=0;i<17;i++){let x=-64+i*8;if(Math.abs(x)>13){tree(x,-96-Math.random()*4,.8+Math.random()*.7);tree(x,37+Math.random()*4,.8+Math.random()*.7)}}
- // low rolling green hills outside the playable perimeter, not a flat wall
- for(let i=0;i<9;i++){let x=-78+i*19;if(i<2||i>6)ball(18+Math.random()*8,hillMats[i%3],x,-2,-112-Math.random()*8,1.5,.65,1.15);/* centre kept open so the tunnel exit leads to the meadow */ball(18+Math.random()*8,hillMats[(i+1)%3],x,-2,55+Math.random()*8,1.5,.65,1.15)}
- for(let i=0;i<6;i++){let z=-90+i*24;ball(22+Math.random()*7,hillMats[i%3],-88-Math.random()*5,-2,z,1.25,.65,1.2);ball(22+Math.random()*7,hillMats[(i+1)%3],88+Math.random()*5,-2,z,1.25,.65,1.2)}
+ // Removed the rolling hills around the perimeter road; the tunnel hill remains unchanged.
 }
 
 // Small ornamental garden props replaced by natural perimeter scenery.
