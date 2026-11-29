@@ -139,6 +139,14 @@ makeCuteCat(-27,-53,0xf5c5a8,0x9bc8ef);
 makeCuteCat(27,-53,0xd4b8a0,0xf08ab5);
 makeCuteCat(-8,-65,0xf2eee7,0x9c83d4);
 makeCuteCat(8,-65,0xc9a9b9,0xf5c56b);
+ // Tiny animated butterflies give curious cats something visible to follow.
+ const catButterflies=[];
+ for(let n=0;n<4;n++){
+  const b=new THREE.Group(),wingMat=M([0xffa6d0,0xffd58c,0xc7b2ff,0x9edcf0][n],.5);
+  const body=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),M(0x49354b,.5));b.add(body);
+  for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),wingMat);wing.scale.set(1,.65,.22);wing.position.set(side*.075,.025,0);b.add(wing);}
+  b.position.set(-25+n*16,1.5+n%2,-16-n*13);scene.add(b);catButterflies.push({g:b,phase:n*1.7,baseX:b.position.x,baseZ:b.position.z});
+ }
 let physicsWorld=null,playerBody=null;
 const physicsMaterials={ground:null,player:null};
 function makeStaticCollider(x,y,z,w,h,d){
@@ -936,9 +944,11 @@ if(physicsWorld&&playerBody){
  if(jumpVelocity!==0||player.position.y>0){jumpVelocity-=18*dt;player.position.y=Math.max(0,player.position.y+jumpVelocity*dt);if(player.position.y===0)jumpVelocity=0}
 }
 limbs.forEach(l=>{let swing=moving?Math.sin(gait)*(input.run?1.12:.95)*l.side:Math.sin(now*.0015)*.018*l.side;l.legPivot.rotation.x=swing;l.armPivot.rotation.x=moving?-swing*.95:Math.sin(now*.0015)*.012*l.side});playerRig.position.y=0;playerRig.rotation.z=moving?THREE.MathUtils.clamp(-x*.055,-.07,.07):0;let orbitRadius=cameraDistance,focus=new THREE.Vector3(player.position.x,player.position.y+1.55,player.position.z),camTarget=new THREE.Vector3(player.position.x+Math.sin(cameraYaw)*Math.cos(cameraPitch)*orbitRadius,player.position.y+1.55+Math.sin(cameraPitch)*orbitRadius,player.position.z+Math.cos(cameraYaw)*Math.cos(cameraPitch)*orbitRadius);if(player.position.z<tunnelZone.front&&player.position.z>tunnelZone.back&&Math.abs(player.position.x)<tunnelZone.halfW&&camTarget.z<tunnelZone.front-.5){camTarget.x=THREE.MathUtils.clamp(camTarget.x,-4.2,4.2);camTarget.y=Math.min(camTarget.y,6.4)}const followSmooth=1-Math.exp(-14*dt);camera.position.lerp(camTarget,followSmooth);camera.lookAt(focus);// Decorative scenery animation removed.
+// Butterflies drift in gentle independent loops above the open walkable areas.
+catButterflies.forEach((b,j)=>{b.g.position.x=b.baseX+Math.sin(now*.00065+b.phase)*3.2;b.g.position.z=b.baseZ+Math.cos(now*.0005+b.phase)*2.4;b.g.position.y=1.45+Math.sin(now*.004+b.phase)*.38;b.g.rotation.y=Math.sin(now*.001+b.phase)*.55;b.g.children.slice(1).forEach((w,k)=>{w.rotation.z=Math.sin(now*.018+b.phase+k)*.5;});});
 // Cats have individual temperaments, roaming, sensing, idle routines and social play.
 cityCats.forEach((cat,i)=>{
- blinkCatEyes(cat.eyes,cat.blinkState,now);
+ 
  const minX=-60,maxX=60,minZ=-92,maxZ=32;
  const clampPoint=p=>{p.x=THREE.MathUtils.clamp(p.x,minX,maxX);p.z=THREE.MathUtils.clamp(p.z,minZ,maxZ);
   // Keep cats outside the two shop interiors; they can still stroll on the forecourt.
@@ -976,7 +986,7 @@ cityCats.forEach((cat,i)=>{
  if(ai.mode==='play'&&ai.timer<=0){ai.mode='wander';ai.timer=1;ai.buddy=null;}if(['greet','paw','cuddle','wrestle','chase'].includes(ai.mode)&&ai.timer<=0){ai.mode='wander';ai.timer=.8+Math.random()*1.5;ai.buddy=null;}
  let target=ai.target||{x:cat.g.position.x,z:cat.g.position.z};
  if(ai.mode==='escape'){const dx=cat.g.position.x-player.position.x,dz=cat.g.position.z-player.position.z,d=Math.max(.01,Math.hypot(dx,dz));target=clampPoint({x:cat.g.position.x+dx/d*16,z:cat.g.position.z+dz/d*16});}
- else if((ai.mode==='play'||ai.mode==='chase')&&ai.buddy){target={x:ai.buddy.g.position.x+Math.sin(now*.002+cat.phase)*1.2,z:ai.buddy.g.position.z+Math.cos(now*.002+cat.phase)*1.2};}else if(ai.mode==='butterfly'){target=ai.target;}else if(ai.mode==='pounce'){target=ai.target;}
+ else if((ai.mode==='play'||ai.mode==='chase')&&ai.buddy){target={x:ai.buddy.g.position.x+Math.sin(now*.002+cat.phase)*1.2,z:ai.buddy.g.position.z+Math.cos(now*.002+cat.phase)*1.2};}else if(ai.mode==='butterfly'){let flutter=null,flutterGap=Infinity;catButterflies.forEach(b=>{const d=Math.hypot(b.g.position.x-cat.g.position.x,b.g.position.z-cat.g.position.z);if(d<flutterGap){flutterGap=d;flutter=b}});target=flutter?{x:flutter.g.position.x,z:flutter.g.position.z}:ai.target;}else if(ai.mode==='pounce'){target=ai.target;}
  else if(['idle','sit','sniff','groom','stretch','roll','startle','curious','yawn','wash','rubPlayer','sleep','greet','paw','cuddle','wrestle'].includes(ai.mode)){target={x:cat.g.position.x,z:cat.g.position.z};}if(ai.mode==='rubPlayer'&&started&&!open){target={x:player.position.x,z:player.position.z};}
  target=clampPoint(target);
  const dx=target.x-cat.g.position.x,dz=target.z-cat.g.position.z,dist=Math.hypot(dx,dz);
@@ -1007,7 +1017,7 @@ cityCats.forEach((cat,i)=>{
  cat.head.rotation.z=ai.mode==='groom'||ai.mode==='wash'?Math.sin(now*.014+cat.phase)*.16:ai.mode==='curious'?Math.sin(now*.01+cat.phase)*.1:ai.mode==='sleep'?.08:ai.mode==='yawn'?Math.sin(now*.008)*.12:0;
  cat.tail.rotation.x=Math.sin(now*.004+cat.phase)*.28+(ai.mode==='escape'?.25:ai.mode==='startle'?.5:ai.mode==='play'?Math.sin(now*.02+cat.phase)*.45:ai.mode==='roll'?.15:0);
  cat.tail.rotation.y=Math.sin(now*.003+cat.phase)*.32+(ai.mode==='play'?Math.sin(now*.016+cat.phase)*.55:ai.mode==='pounce'?Math.sin(now*.02+cat.phase)*.4:0);
- cat.tail.rotation.z=Math.sin(now*.005+cat.phase)*.2+(ai.mode==='curious'?.18:ai.mode==='startle'?.3:ai.mode==='roll'?Math.sin(now*.01+cat.phase)*.5:ai.mode==='sleep'?.06:0);cat.ears&&cat.ears.forEach((ear,j)=>{ear.mesh.rotation.z=ear.baseZ+Math.sin(now*.006+cat.phase+j*2.4)*.055+(ai.mode==='startle'?ear.side*.12:0)});if(ai.mode==='sleep')cat.eyes.forEach(e=>{e.scale.y=.008});else cat.eyes.forEach(e=>{e.scale.y=e.userData.openScaleY});if(ai.mode==='rubPlayer'&&playerGap<1.25)cat.g.rotation.y=Math.atan2(player.position.x-cat.g.position.x,player.position.z-cat.g.position.z)+Math.PI;if(['greet','paw','cuddle','wrestle'].includes(ai.mode)&&ai.buddy){const sx=ai.buddy.g.position.x-cat.g.position.x,sz=ai.buddy.g.position.z-cat.g.position.z;cat.g.rotation.y=Math.atan2(sx,sz);if(ai.mode==='cuddle'){cat.g.position.x+=sx*dt*.08;cat.g.position.z+=sz*dt*.08;}if(ai.mode==='wrestle')cat.g.rotation.z=Math.sin(now*.018+cat.phase)*.2;}
+ cat.tail.rotation.z=Math.sin(now*.005+cat.phase)*.2+(ai.mode==='curious'?.18:ai.mode==='startle'?.3:ai.mode==='roll'?Math.sin(now*.01+cat.phase)*.5:ai.mode==='sleep'?.06:0);cat.ears&&cat.ears.forEach((ear,j)=>{ear.mesh.rotation.z=ear.baseZ+Math.sin(now*.006+cat.phase+j*2.4)*.055+(ai.mode==='startle'?ear.side*.12:0)});if(ai.mode==='sleep'){cat.eyes.forEach(e=>{e.scale.y=.008});cat.wasSleeping=true;}else if(cat.wasSleeping){cat.eyes.forEach(e=>{e.scale.y=e.userData.openScaleY});cat.wasSleeping=false;}blinkCatEyes(cat.eyes,cat.blinkState,now);if(ai.mode==='rubPlayer'&&playerGap<1.25)cat.g.rotation.y=Math.atan2(player.position.x-cat.g.position.x,player.position.z-cat.g.position.z)+Math.PI;if(['greet','paw','cuddle','wrestle'].includes(ai.mode)&&ai.buddy){const sx=ai.buddy.g.position.x-cat.g.position.x,sz=ai.buddy.g.position.z-cat.g.position.z;cat.g.rotation.y=Math.atan2(sx,sz);if(ai.mode==='cuddle'){cat.g.position.x+=sx*dt*.08;cat.g.position.z+=sz*dt*.08;}if(ai.mode==='wrestle')cat.g.rotation.z=Math.sin(now*.018+cat.phase)*.2;}
 });women.forEach(w=>{blinkCharacter(w.faceEyes,w.blinkState,now);
  // Girls notice cats only when one wanders into their nearby personal area.
  if(!w.catReact){w.catReact={cooldown:0,remaining:0,baseYaw:0,catYaw:0,kind:0};}
