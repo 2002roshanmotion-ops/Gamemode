@@ -581,6 +581,27 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
   scene.add(dash);
  }
 }
+// Matching rear connector: continue straight from the tunnel's back exit to the rear perimeter boulevard.
+{
+ const roadW=9.5;
+ const tunnelBack=tunnelZone.back;
+ const ringCenterZ=-30,ringHalfZ=56;
+ const roadEndZ=ringCenterZ-ringHalfZ-roadW/2;
+ const roadLength=tunnelBack-roadEndZ;
+ const roadMidZ=(tunnelBack+roadEndZ)/2;
+ const rearRoad=new THREE.Mesh(new THREE.PlaneGeometry(roadW,roadLength),roadMat);
+ rearRoad.rotation.x=-Math.PI/2;
+ rearRoad.position.set(0,.027,roadMidZ);
+ rearRoad.receiveShadow=true;
+ scene.add(rearRoad);
+ // Continue the broken white centre line through the rear connector.
+ for(let z=tunnelBack-5;z>roadEndZ+5;z-=8){
+  const dash=new THREE.Mesh(new THREE.PlaneGeometry(.12,3.2),roadLine);
+  dash.rotation.x=-Math.PI/2;
+  dash.position.set(0,.046,z);
+  scene.add(dash);
+ }
+}
 // Rounded perimeter boulevard with smooth quarter-circle corners.
 {
  const ringX=56,ringZ=-30,ringHalfZ=56,ringHalfX=56,roadW=9.5; const roundedRect=(halfW,halfD,radius)=>{
@@ -610,8 +631,9 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
   block(.12,.018,3.2,roadLine,-ringX,.105,z);block(.12,.018,3.2,roadLine,ringX,.105,z);
  }
  for(let x=-ringHalfX+13;x<ringHalfX-10;x+=8){
-  block(3.2,.018,.12,roadLine,x,.105,ringZ-ringHalfZ);
-  // Leave the centre-road opening clear so the markings do not cross the junction.
+  // Keep the rear connector junction open; avoid a transverse stripe across the road.
+  if(Math.abs(x)>roadW/2+2.2)block(3.2,.018,.12,roadLine,x,.105,ringZ-ringHalfZ);
+  // Leave the front centre-road opening clear as well.
   if(Math.abs(x)>roadW/2+2.2)block(3.2,.018,.12,roadLine,x,.105,ringZ+ringHalfZ);
  }
 }
