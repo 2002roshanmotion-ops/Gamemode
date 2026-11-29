@@ -1106,8 +1106,9 @@ function buildCrossing(crossing){
   stripe.rotation.x=-Math.PI/2;stripe.position.set(i*1.02,.205,z);stripe.receiveShadow=true;scene.add(stripe);
  }
  for(const side of [-1,1]){
-  const x=side*6.5,pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,4.1,10),trimMat);pole.position.set(x,2.05,z);scene.add(pole);
-  const head=new THREE.Mesh(new THREE.BoxGeometry(.62,1.35,.42),trimMat);head.position.set(x,3.85,z);scene.add(head);
+  const signalHousing=M(0x24232b,.42,.12);
+  const x=side*6.5,pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,4.1,10),signalHousing);pole.position.set(x,2.05,z);scene.add(pole);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(.62,1.35,.42),signalHousing);head.position.set(x,3.85,z);scene.add(head);
   const red=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),new THREE.MeshStandardMaterial({color:0x551010,emissive:0x330000}));
   const green=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),new THREE.MeshStandardMaterial({color:0x103d18,emissive:0x001a00}));
   red.position.set(x,4.12,z+.23);green.position.set(x,3.58,z+.23);scene.add(red,green);
