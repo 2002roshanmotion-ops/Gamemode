@@ -708,6 +708,22 @@ const roadBuildStart=scene.children.length;
   dash.rotation.x=-Math.PI/2;dash.position.set(0,.105,z);scene.add(dash);
  }
 }
+// Rounded asphalt fillets at both centre-road/perimeter-road junctions.
+// These soften the four inside corners so cars can arc between connected roads.
+{
+ const roadEdge=9.5/2,turnRadius=2.8;
+ for(const junctionZ of [26,-86])for(const sx of [-1,1])for(const sz of [-1,1]){
+  const corner=new THREE.Shape();
+  corner.moveTo(0,0);
+  corner.lineTo(sx*turnRadius,0);
+  corner.quadraticCurveTo(sx*turnRadius,-sz*turnRadius,0,-sz*turnRadius);
+  corner.lineTo(0,0);
+  const geo=new THREE.ShapeGeometry(corner,12);geo.rotateX(-Math.PI/2);
+  const mesh=new THREE.Mesh(geo,roadMat);
+  mesh.position.set(sx*roadEdge,.19,junctionZ+sz*roadEdge);
+  mesh.receiveShadow=true;scene.add(mesh);
+ }
+}
 // Collect all road meshes created above—including the straight section, rounded loop,
 // border paving and markings—under one shared parent group.
 for(const roadPart of scene.children.slice(roadBuildStart))unifiedRoadGroup.add(roadPart);
@@ -1102,8 +1118,8 @@ function buildCrossing(crossing){
  const z=crossing.z;
  const zebraPaint=new THREE.MeshStandardMaterial({color:0xfaf7f7,roughness:.82});
  for(let i=-4;i<=4;i++){
-  const stripe=new THREE.Mesh(new THREE.PlaneGeometry(9.5,.9),zebraPaint);
-  stripe.rotation.x=-Math.PI/2;stripe.position.set(0,.205,z+i*.78);stripe.receiveShadow=true;scene.add(stripe);
+  const stripe=new THREE.Mesh(new THREE.PlaneGeometry(.58,9.2),zebraPaint);
+  stripe.rotation.x=-Math.PI/2;stripe.position.set(i*.78,.205,z);stripe.receiveShadow=true;scene.add(stripe);
  }
  for(const side of [-1,1]){
   const signalHousing=M(0x24232b,.42,.12);
