@@ -629,7 +629,7 @@ const roadBuildStart=scene.children.length;
  }
  // One uninterrupted dashed centre marking from the front approach to the rear approach.
  for(let z=frontRoadEnd-5;z>rearRoadEnd+5;z-=8){
-  const dash=new THREE.Mesh(new THREE.PlaneGeometry(.12,3.2),roadLine);
+  const dash=new THREE.Mesh(new THREE.PlaneGeometry(.18,4.0),roadLine);
   dash.rotation.x=-Math.PI/2;
   dash.position.set(0,.046,z);
   scene.add(dash);
@@ -704,7 +704,7 @@ const roadBuildStart=scene.children.length;
  cleanLane.position.set(0,.18,mid);
  cleanLane.receiveShadow=true;scene.add(cleanLane);
  for(let z=front-5;z>rear+5;z-=8){
-  const dash=new THREE.Mesh(new THREE.PlaneGeometry(.12,3.2),roadLine);
+  const dash=new THREE.Mesh(new THREE.PlaneGeometry(.18,4.0),roadLine);
   dash.rotation.x=-Math.PI/2;dash.position.set(0,.105,z);scene.add(dash);
  }
 }
@@ -1102,7 +1102,7 @@ function buildCrossing(crossing){
  const z=crossing.z;
  const zebraPaint=new THREE.MeshStandardMaterial({color:0xfaf7f7,roughness:.82});
  for(let i=-4;i<=4;i++){
-  const stripe=new THREE.Mesh(new THREE.PlaneGeometry(9.2,.58),zebraPaint);
+  const stripe=new THREE.Mesh(new THREE.PlaneGeometry(9.5,.9),zebraPaint);
   stripe.rotation.x=-Math.PI/2;stripe.position.set(0,.205,z+i*.78);stripe.receiveShadow=true;scene.add(stripe);
  }
  for(const side of [-1,1]){
@@ -1126,21 +1126,18 @@ function updateCrossingSignals(now){
 for(let i=0;i<6;i++){
  const car=makeCityCar(trafficColors[i][0],trafficColors[i][1]);
  car.scale.setScalar(1.08);scene.add(car);
- cityTraffic.push({group:car,kind:'loop',progress:i/6,lane:i%2===0?-1.65:1.65,cruise:7.2+Math.random()*3.2,speedNow:0,stopTimer:0,nextStop:10+Math.random()*24,direction:1});
+ cityTraffic.push({group:car,kind:'loop',progress:i/6,lane:i%2===0?-1.65:1.65,cruise:7.2+Math.random()*3.2,speedNow:0,direction:1});
 }
 // Cars on the tunnel boulevard use opposite lanes and smoothly turn around at the open ends.
 for(let i=0;i<2;i++){
  const car=makeCityCar(trafficColors[i+2][0],trafficColors[i+2][1]);
  car.scale.setScalar(1.08);scene.add(car);
- cityTraffic.push({group:car,kind:'straight',progress:i*.5,cruise:6.5+Math.random()*2.8,speedNow:0,stopTimer:0,nextStop:12+Math.random()*22,lane:i===0?-1.75:1.75,direction:i===0?1:-1});
+ cityTraffic.push({group:car,kind:'straight',progress:i*.5,cruise:6.5+Math.random()*2.8,speedNow:0,lane:i===0?-1.75:1.75,direction:i===0?1:-1});
 }
 function updateCityTraffic(dt,now){
  updateCrossingSignals(now);
  for(const item of cityTraffic){
   const car=item.group;car.userData.phase+=dt*5;
-  item.nextStop-=dt;
-  if(item.nextStop<=0&&item.stopTimer<=0){item.stopTimer=1.1+Math.random()*2.4;item.nextStop=14+Math.random()*24;}
-  if(item.stopTimer>0)item.stopTimer=Math.max(0,item.stopTimer-dt);
   let p,tangent,forwardX,forwardZ;
   if(item.kind==='loop'){
    p=trafficLoop.getPointAt(item.progress);tangent=trafficLoop.getTangentAt(item.progress);
@@ -1148,27 +1145,15 @@ function updateCityTraffic(dt,now){
   }else{
    forwardX=0;forwardZ=item.direction>0?-1:1;
   }
-  // Brake for another vehicle ahead in the same lane, leaving a safe following gap.
-  let obstacle=false;
-  for(const other of cityTraffic){
-   if(other===item)continue;
-   const dx=other.group.position.x-car.position.x,dz=other.group.position.z-car.position.z;
-   const ahead=dx*forwardX+dz*forwardZ,side=Math.abs(dx*forwardZ-dz*forwardX);
-   if(ahead>0&&ahead<10&&side<3.1)obstacle=true;
-  }
-  // A pedestrian/player directly in the lane is also treated as an obstacle.
-  if(player&&player.position){
-   const dx=player.position.x-car.position.x,dz=player.position.z-car.position.z;
-   const ahead=dx*forwardX+dz*forwardZ,side=Math.abs(dx*forwardZ-dz*forwardX);
-   if(ahead>0&&ahead<8&&side<2.0)obstacle=true;
-  }
+  // Cars only stop for a red pedestrian signal at a marked crossing.
+  let redSignalAhead=false;
   if(item.kind==='straight'){
    for(const crossing of pedestrianCrossings){
     const walk=pedestrianWalkOpen(crossing,now),ahead=(crossing.z-car.position.z)*forwardZ;
-    if(!walk&&ahead>0&&ahead<13&&Math.abs(car.position.x)<5.2)obstacle=true;
+    if(!walk&&ahead>0&&ahead<13&&Math.abs(car.position.x)<5.2)redSignalAhead=true;
    }
   }
-  const shouldBrake=obstacle||item.stopTimer>0;
+  const shouldBrake=item.kind==='straight'&&redSignalAhead;
   const targetSpeed=shouldBrake?0:item.cruise;
   item.speedNow+= (targetSpeed-item.speedNow)*Math.min(1,dt*(shouldBrake?3.8:1.15));
   const moving=item.speedNow>.22;
@@ -1194,7 +1179,7 @@ function updateCityTraffic(dt,now){
     const atFront=item.progress<0,endpoint=new THREE.Vector3(0,0,atFront?26:-86);
     let best=Infinity,bestProgress=0;
     for(let k=0;k<240;k++){const q=k/240,d=trafficLoop.getPointAt(q).distanceTo(endpoint);if(d<best){best=d;bestProgress=q;}}
-    item.kind='loop';item.progress=bestProgress;item.lane=(item.lane<0?-1:1)*1.65;item.stopTimer=.35;
+    item.kind='loop';item.progress=bestProgress;item.lane=(item.lane<0?-1:1)*1.65;
     p=trafficLoop.getPointAt(item.progress);tangent=trafficLoop.getTangentAt(item.progress);
     car.position.x=p.x-tangent.z*item.lane;car.position.z=p.z+tangent.x*item.lane;
     car.rotation.y=Math.atan2(tangent.x,tangent.z);
