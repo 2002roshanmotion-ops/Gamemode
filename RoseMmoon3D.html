@@ -428,19 +428,9 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
  inst(new THREE.IcosahedronGeometry(1,0),M(0xffffff,.9),ivy);
  inst(new THREE.ConeGeometry(.06,.9,4),M(0xffffff,.9),strands);
 
- // Physics: keep the tunnel floor and side-hill collision aligned with the moved tunnel.
- // The tunnel meshes move +5 on Z below, so the physics walls use that same offset.
+ // No separate invisible physics blocks are placed inside or across the tunnel.
+ // The main city ground collider already provides the walkable floor.
  const tunnelMoveZ=5;
- makeStaticCollider(0,-.2,-90+tunnelMoveZ,100,.4,60);
- // Leave a generous clear bore for the player capsule; side colliders begin beyond the arch.
- const clearBoreHalfW=bw+.9;
- const flankW=halfW+2-clearBoreHalfW;
- // The hill mesh itself is shifted +5 once. Place the side-wall colliders at
- // the exact shifted hill midpoint; do not add a second +5 offset.
- const hillColliderCenterZ=hillBack+tunnelMoveZ+hillLen/2;
- for(const sx of [-1,1]){
-  makeStaticCollider(sx*(clearBoreHalfW+flankW/2),15,hillColliderCenterZ,flankW,30,hillLen);
- }
  // Shift every tunnel-built scene object five units toward the entrance gate.
  // Keep the point lights in an explicit list so their world-space positions are shifted
  // exactly once alongside the tunnel meshes and instanced fixtures.
