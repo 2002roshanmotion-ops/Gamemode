@@ -481,6 +481,11 @@ block(2.4,.16,160,sidewalkMat,-3.7,.1,-30);block(2.4,.16,160,sidewalkMat,3.7,.1,
  };
  // Asphalt is a true rounded rectangular loop, not four overlapping square-ended slabs.
  makeRoadRing(ringHalfX+roadW/2,ringHalfZ+roadW/2,11,ringHalfX-roadW/2,ringHalfZ-roadW/2,5.8,roadMat,.025);
+ // Seamless junction patches join the straight centre boulevard to both sides
+ // of the rounded perimeter loop, eliminating tiny visual gaps at crossings.
+ for(const z of [ringZ-ringHalfZ,ringZ+ringHalfZ]){
+  block(roadW+.45,.035,roadW+.45,roadMat,0,.045,z);
+ }
  // Rounded pink paving bands outside the road loop.
  makeRoadRing(ringHalfX+roadW/2+1.8,ringHalfZ+roadW/2+1.8,13,ringHalfX+roadW/2,ringHalfZ+roadW/2,11,sidewalkMat,.07);
  makeRoadRing(ringHalfX-roadW/2,ringHalfZ-roadW/2,5.8,ringHalfX-roadW/2-1.8,ringHalfZ-roadW/2-1.8,4,sidewalkMat,.07);
