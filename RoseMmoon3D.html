@@ -661,8 +661,16 @@ const roadBuildStart=scene.children.length;
    cut.moveTo(-x,z-h);cut.lineTo(-x,z+h);cut.lineTo(x,z+h);cut.lineTo(x,z-h);cut.lineTo(-x,z-h);
    shape.holes.push(cut);
   }
-  const geo=new THREE.ShapeGeometry(shape,12);geo.rotateX(-Math.PI/2);
-  const mesh=new THREE.Mesh(geo,material);mesh.position.set(0,y,ringZ);mesh.receiveShadow=true;scene.add(mesh);return mesh;
+  const geo=new THREE.ShapeGeometry(shape,12);
+  // Match the straight road's world-aligned asphalt UVs instead of ShapeGeometry's
+  // default 0..1 stretched mapping. Both sections now use the same texture scale.
+  const gp=geo.attributes.position,gu=geo.attributes.uv;
+  if(material===roadMat){
+   for(let i=0;i<gp.count;i++)gu.setXY(i,gp.getX(i),gp.getY(i)+ringZ+30);
+   gu.needsUpdate=true;
+  }
+  geo.rotateX(-Math.PI/2);
+  const mesh=new THREE.Mesh(geo,material);mesh.position.set(0,material===roadMat?0.14:y,ringZ);mesh.receiveShadow=true;scene.add(mesh);return mesh;
  };
  // Asphalt is a true rounded rectangular loop, not four overlapping square-ended slabs.
  makeRoadRing(ringHalfX+roadW/2,ringHalfZ+roadW/2,11,ringHalfX-roadW/2,ringHalfZ-roadW/2,5.8,roadMat,.025);
@@ -693,7 +701,7 @@ const roadBuildStart=scene.children.length;
  const length=front-rear,mid=(front+rear)/2;
  const cleanLane=new THREE.Mesh(new THREE.PlaneGeometry(roadW,length),roadMat);
  cleanLane.rotation.x=-Math.PI/2;
- cleanLane.position.set(0,.086,mid);
+ cleanLane.position.set(0,.18,mid);
  cleanLane.receiveShadow=true;scene.add(cleanLane);
  for(let z=front-5;z>rear+5;z-=8){
   const dash=new THREE.Mesh(new THREE.PlaneGeometry(.12,3.2),roadLine);
