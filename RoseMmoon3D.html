@@ -96,12 +96,13 @@ function makeCuteCat(x,z,coatColor,accentColor){
   legs.push({pivot,side,frontBack});
  }
  const head=new THREE.Group();head.position.set(0,.83,.16);g.add(head);
+ const catEyes=[];
  const h=new THREE.Mesh(new THREE.SphereGeometry(.31,24,18),coat);h.scale.set(1.05,.92,.92);h.castShadow=true;head.add(h);
  for(const side of [-1,1]){
   const ear=new THREE.Mesh(new THREE.ConeGeometry(.13,.29,12),coat);ear.position.set(side*.22,.25,.02);ear.rotation.z=-side*.18;ear.castShadow=true;head.add(ear);
   const inner=new THREE.Mesh(new THREE.ConeGeometry(.073,.19,10),pinkNose);inner.position.set(side*.22,.245,.095);inner.rotation.z=-side*.18;head.add(inner);
   // Large, round, symmetrical eyes with layered highlights—keep every facial part on the head.
-  addHead(new THREE.SphereGeometry(.052,16,12),eye,[side*.115,.035,.265],[.9,1.2,.58]);
+  const catEye=addHead(new THREE.SphereGeometry(.052,16,12),eye,[side*.115,.035,.265],[.9,1.2,.58]);catEye.userData.openScaleY=catEye.scale.y;catEyes.push(catEye);
   addHead(new THREE.SphereGeometry(.019,10,8),shine,[side*.098,.055,.29]);
   addHead(new THREE.SphereGeometry(.008,8,6),shine,[side*.132,.018,.29]);
   // Soft cheek puffs and whiskers, mirrored on both sides.
@@ -123,7 +124,7 @@ function makeCuteCat(x,z,coatColor,accentColor){
  const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(0,-.015,-.12),new THREE.Vector3(0,.12,-.23),new THREE.Vector3(0,.29,-.27),new THREE.Vector3(0,.39,-.2)]);
  const tm=new THREE.Mesh(new THREE.TubeGeometry(curve,16,.065,8,false),coat);tm.castShadow=true;tail.add(tm);
  g.scale.setScalar(.82+Math.random()*.12);
- cityCats.push({g,head,tail,legs,phase:Math.random()*Math.PI*2,baseY:0});
+ cityCats.push({g,head,tail,legs,eyes:catEyes,blinkState:{nextBlink:performance.now()+700+Math.random()*2600,blinkStart:0},phase:Math.random()*Math.PI*2,baseY:0});
  return g;
 }
 makeCuteCat(-17,-13,0xffd9b7,0xff79b5);
@@ -590,6 +591,15 @@ function blinkCharacter(eyes,state,now){
   if(t>=1){eyes.forEach(e=>e.scale.y=1);state.blinkStart=0;state.nextBlink=now+2100+Math.random()*3300}
  }
 }
+function blinkCatEyes(eyes,state,now){
+ if(now>=state.nextBlink&&!state.blinkStart)state.blinkStart=now;
+ if(state.blinkStart){
+  const t=(now-state.blinkStart)/145;
+  const amount=t<.5?Math.max(.035,1-t*1.93):Math.min(1,.035+(t-.5)*1.93);
+  eyes.forEach(e=>e.scale.y=e.userData.openScaleY*amount);
+  if(t>=1){eyes.forEach(e=>e.scale.y=e.userData.openScaleY);state.blinkStart=0;state.nextBlink=now+1900+Math.random()*3600;}
+ }
+}
 function npc(x,z){let g=new THREE.Group();g.position.set(x,0,z);let skin=M(0xffd0bd),hair=M(0x4a2638),dress=M([0xff8fc8,0xf4d4e5,0x9b78bd][Math.floor(Math.random()*3)]);let body=new THREE.Group();g.add(body);let b=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.6,6,10),dress);b.position.y=1.1;body.add(b);let h=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),skin);h.position.y=1.68;body.add(h);let hh=new THREE.Mesh(new THREE.SphereGeometry(.27,16,12),hair);hh.position.set(0,1.78,-.06);body.add(hh);let fringe=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),hair);fringe.position.set(0,1.82,.155);fringe.scale.set(1.25,.62,.48);body.add(fringe);let faceEyes=addAnimeFace(body,{y:1.68,z:.19,scale:.78,skinMat:skin,hairMat:hair,irisMat:M([0x8b3f75,0x4e779c,0x6b8a58,0x7652a0][Math.floor(Math.random()*4)],.22,.05)});let sk=new THREE.Mesh(new THREE.ConeGeometry(.45,.52,12),dress);sk.position.y=.72;body.add(sk);// More complete feminine silhouette: neckline, layered dress, waist detail and shaped limbs.
 let neck=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.16,12),skin);neck.position.set(0,1.88,0);body.add(neck);
 let collar=new THREE.Mesh(new THREE.TorusGeometry(.13,.025,8,20),M(0xffe6f2));collar.position.set(0,1.48,.015);body.add(collar);
@@ -928,6 +938,7 @@ if(physicsWorld&&playerBody){
 limbs.forEach(l=>{let swing=moving?Math.sin(gait)*(input.run?1.12:.95)*l.side:Math.sin(now*.0015)*.018*l.side;l.legPivot.rotation.x=swing;l.armPivot.rotation.x=moving?-swing*.95:Math.sin(now*.0015)*.012*l.side});playerRig.position.y=0;playerRig.rotation.z=moving?THREE.MathUtils.clamp(-x*.055,-.07,.07):0;let orbitRadius=cameraDistance,focus=new THREE.Vector3(player.position.x,player.position.y+1.55,player.position.z),camTarget=new THREE.Vector3(player.position.x+Math.sin(cameraYaw)*Math.cos(cameraPitch)*orbitRadius,player.position.y+1.55+Math.sin(cameraPitch)*orbitRadius,player.position.z+Math.cos(cameraYaw)*Math.cos(cameraPitch)*orbitRadius);if(player.position.z<tunnelZone.front&&player.position.z>tunnelZone.back&&Math.abs(player.position.x)<tunnelZone.halfW&&camTarget.z<tunnelZone.front-.5){camTarget.x=THREE.MathUtils.clamp(camTarget.x,-4.2,4.2);camTarget.y=Math.min(camTarget.y,6.4)}const followSmooth=1-Math.exp(-14*dt);camera.position.lerp(camTarget,followSmooth);camera.lookAt(focus);// Decorative scenery animation removed.
 // Cats have individual temperaments, roaming, sensing, idle routines and social play.
 cityCats.forEach((cat,i)=>{
+ blinkCatEyes(cat.eyes,cat.blinkState,now);
  const minX=-60,maxX=60,minZ=-92,maxZ=32;
  const clampPoint=p=>{p.x=THREE.MathUtils.clamp(p.x,minX,maxX);p.z=THREE.MathUtils.clamp(p.z,minZ,maxZ);
   // Keep cats outside the two shop interiors; they can still stroll on the forecourt.
