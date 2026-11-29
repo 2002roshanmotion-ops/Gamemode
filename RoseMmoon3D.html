@@ -531,7 +531,10 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
    }
    for(let j=0;j<along;j++)for(let i=0;i<across;i++){
     const a=j*(across+1)+i,b=a+across+1;
-    indices.push(a,b,a+1,b,b+1,a+1);
+    // The north/south ridge grid axes are swapped, so reverse its triangles
+    // to keep the terrain's outward-facing top surface visible from the city.
+    if(axis==="z")indices.push(a,a+1,b,b,a+1,b+1);
+    else indices.push(a,b,a+1,b,b+1,a+1);
    }
    const geo=new THREE.BufferGeometry();
    geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));
