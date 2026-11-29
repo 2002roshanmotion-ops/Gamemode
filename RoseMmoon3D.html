@@ -147,9 +147,10 @@ makeCuteCat(8,-65,0xc9a9b9,0xf5c56b);
   const body=new THREE.Mesh(new THREE.CapsuleGeometry(.018,.09,3,6),M(0x49354b,.5));body.rotation.x=Math.PI/2;b.add(body);
   const wings=[];
   for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.SphereGeometry(.105,12,8),wingMat);wing.scale.set(.9,.62,.16);wing.position.set(side*.075,.018,0);b.add(wing);wings.push({mesh:wing,side});}
-  const phase=n*1.731,baseX=-43+(n%7)*13,baseZ=-8-Math.floor(n/7)*39;
-  b.position.set(baseX,1.8+(n%3)*.35,baseZ);scene.add(b);
-  catButterflies.push({g:b,phase,baseX,baseZ,wings,radiusX:2.2+(n%4)*.65,radiusZ:1.8+(n%3)*.55,speed:.00055+(n%5)*.00009});
+  const phase=n*1.731,baseX=0,baseZ=-30;
+  b.position.set(Math.sin(phase)*42,1.8+(n%3)*.35,baseZ+Math.cos(phase*1.3)*43);scene.add(b);
+  // Broad independent flight paths span the whole city.
+  catButterflies.push({g:b,phase,baseX,baseZ,wings,radiusX:43+(n%4)*2.5,radiusZ:45+(n%3)*3,speed:.00018+(n%5)*.000025});
  }
  let physicsWorld=null,playerBody=null;
 const physicsMaterials={ground:null,player:null};
@@ -1378,9 +1379,12 @@ if(physicsWorld&&playerBody){
 limbs.forEach(l=>{let swing=moving?Math.sin(gait)*(input.run?1.12:.95)*l.side:Math.sin(now*.0015)*.018*l.side;l.legPivot.rotation.x=swing;l.armPivot.rotation.x=moving?-swing*.95:Math.sin(now*.0015)*.012*l.side});playerRig.position.y=0;playerRig.rotation.z=moving?THREE.MathUtils.clamp(-x*.055,-.07,.07):0;let orbitRadius=cameraDistance,focus=new THREE.Vector3(player.position.x,player.position.y+1.55,player.position.z),camTarget=new THREE.Vector3(player.position.x+Math.sin(cameraYaw)*Math.cos(cameraPitch)*orbitRadius,player.position.y+1.55+Math.sin(cameraPitch)*orbitRadius,player.position.z+Math.cos(cameraYaw)*Math.cos(cameraPitch)*orbitRadius);if(player.position.z<tunnelZone.front&&player.position.z>tunnelZone.back&&Math.abs(player.position.x)<tunnelZone.halfW&&camTarget.z<tunnelZone.front-.5){camTarget.x=THREE.MathUtils.clamp(camTarget.x,-4.2,4.2);camTarget.y=Math.min(camTarget.y,6.4)}const followSmooth=1-Math.exp(-14*dt);camera.position.lerp(camTarget,followSmooth);camera.lookAt(focus);// Decorative scenery animation removed.
 // Butterflies fly in individual loops, bank through turns, bob and flap both wings.
 catButterflies.forEach((b,j)=>{
- const t=now*b.speed+b.phase,dx=Math.cos(t)*b.radiusX;
- b.g.position.set(b.baseX+Math.sin(t)*b.radiusX,1.55+(j%3)*.34+Math.sin(t*2.1)*.42,b.baseZ+Math.cos(t)*b.radiusZ);
- b.g.rotation.y=Math.atan2(dx,-Math.sin(t)*b.radiusZ);b.g.rotation.z=Math.sin(t*1.7)*.16;
+ const t=now*b.speed+b.phase;
+ const x=b.baseX+Math.sin(t*.73)*b.radiusX;
+ const z=b.baseZ+Math.cos(t*.57+j*.19)*b.radiusZ;
+ const dx=Math.cos(t*.73)*b.radiusX*.73,dz=-Math.sin(t*.57+j*.19)*b.radiusZ*.57;
+ b.g.position.set(THREE.MathUtils.clamp(x,-53,53),1.55+(j%3)*.34+Math.sin(t*2.1)*.42,THREE.MathUtils.clamp(z,-83,23));
+ b.g.rotation.y=Math.atan2(dx,dz);b.g.rotation.z=Math.sin(t*1.7)*.16;
  b.wings.forEach((w,k)=>{const flap=Math.abs(Math.sin(now*.022+b.phase+k*.35));w.mesh.rotation.z=w.side*(.18+flap*.95);w.mesh.scale.y=.48+flap*.28;});
 });
 // Cats have individual temperaments, roaming, sensing, idle routines and social play.
