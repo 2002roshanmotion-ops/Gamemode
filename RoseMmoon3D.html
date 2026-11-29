@@ -96,10 +96,10 @@ function makeCuteCat(x,z,coatColor,accentColor){
   legs.push({pivot,side,frontBack});
  }
  const head=new THREE.Group();head.position.set(0,.83,.16);g.add(head);
- const catEyes=[];
+ const catEyes=[],catEars=[];
  const h=new THREE.Mesh(new THREE.SphereGeometry(.31,24,18),coat);h.scale.set(1.05,.92,.92);h.castShadow=true;head.add(h);
  for(const side of [-1,1]){
-  const ear=new THREE.Mesh(new THREE.ConeGeometry(.13,.29,12),coat);ear.position.set(side*.22,.25,.02);ear.rotation.z=-side*.18;ear.castShadow=true;head.add(ear);
+  const ear=new THREE.Mesh(new THREE.ConeGeometry(.13,.29,12),coat);ear.position.set(side*.22,.25,.02);ear.rotation.z=-side*.18;ear.castShadow=true;head.add(ear);catEars.push({mesh:ear,baseZ:ear.rotation.z,side});
   const inner=new THREE.Mesh(new THREE.ConeGeometry(.073,.19,10),pinkNose);inner.position.set(side*.22,.245,.095);inner.rotation.z=-side*.18;head.add(inner);
   // Large, round, symmetrical eyes with layered highlights—keep every facial part on the head.
   const catEye=addHead(new THREE.SphereGeometry(.052,16,12),eye,[side*.115,.035,.265],[.9,1.2,.58]);catEye.userData.openScaleY=catEye.scale.y;catEyes.push(catEye);
@@ -124,7 +124,7 @@ function makeCuteCat(x,z,coatColor,accentColor){
  const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(0,-.015,-.12),new THREE.Vector3(0,.12,-.23),new THREE.Vector3(0,.29,-.27),new THREE.Vector3(0,.39,-.2)]);
  const tm=new THREE.Mesh(new THREE.TubeGeometry(curve,16,.065,8,false),coat);tm.castShadow=true;tail.add(tm);
  g.scale.setScalar(.82+Math.random()*.12);
- cityCats.push({g,head,tail,legs,eyes:catEyes,blinkState:{nextBlink:performance.now()+700+Math.random()*2600,blinkStart:0},phase:Math.random()*Math.PI*2,baseY:0});
+ cityCats.push({g,head,tail,legs,eyes:catEyes,ears:catEars,blinkState:{nextBlink:performance.now()+700+Math.random()*2600,blinkStart:0},phase:Math.random()*Math.PI*2,baseY:0});
  return g;
 }
 makeCuteCat(-17,-13,0xffd9b7,0xff79b5);
@@ -968,21 +968,20 @@ cityCats.forEach((cat,i)=>{
   else if(roll<.64){ai.mode='stretch';ai.timer=1.2+Math.random()*1.2;}
   else if(roll<.73){ai.mode='roll';ai.timer=1.1+Math.random()*2;}
   else if(roll<.81){ai.mode='pounce';ai.timer=.8+Math.random()*1.3;ai.target=clampPoint({x:cat.g.position.x+(Math.random()-.5)*5,z:cat.g.position.z+(Math.random()-.5)*5});}
-  else{ai.mode='wander';ai.timer=3+Math.random()*6;ai.target=clampPoint({x:minX+Math.random()*(maxX-minX),z:minZ+Math.random()*(maxZ-minZ)});}
+  else if(roll<.86){ai.mode='yawn';ai.timer=1.1+Math.random()*.8;}else if(roll<.91){ai.mode='wash';ai.timer=1.5+Math.random()*2;}else if(roll<.95){ai.mode='butterfly';ai.timer=2+Math.random()*2;ai.target=clampPoint({x:cat.g.position.x+(Math.random()-.5)*10,z:cat.g.position.z+(Math.random()-.5)*10});}else if(roll<.98){ai.mode='rubPlayer';ai.timer=1.5+Math.random()*1.5;}else{ai.mode='sleep';ai.timer=5+Math.random()*7;}
  }
  // Nearby cats may greet, circle, paw at one another or chase playfully, independently of the player.
  let buddy=null,nearest=99;cityCats.forEach((other,j)=>{if(j===i)return;const d=Math.hypot(other.g.position.x-cat.g.position.x,other.g.position.z-cat.g.position.z);if(d<nearest){nearest=d;buddy=other}});
- if(nearest<1.35&&ai.mode==='wander'&&Math.random()<dt*.35){ai.mode='play';ai.timer=1.3+Math.random()*2;ai.buddy=buddy;}
- if(ai.mode==='play'&&ai.timer<=0){ai.mode='wander';ai.timer=1;ai.buddy=null;}
+ if(nearest<1.8&&['wander','idle','sniff','sit'].includes(ai.mode)&&Math.random()<dt*.48){const social=['greet','paw','cuddle','wrestle','chase'];const chosen=social[Math.floor(Math.random()*social.length)];ai.mode=chosen;ai.timer=chosen==='cuddle'?2.5+Math.random()*2:1.5+Math.random()*2;ai.buddy=buddy;if(buddy&&!buddy.ai)buddy.ai={mode:'wander',timer:1,target:{x:buddy.g.position.x,z:buddy.g.position.z},speed:.7,alertCooldown:0};if(buddy&&buddy.ai&&['wander','idle','sniff','sit'].includes(buddy.ai.mode)){buddy.ai.mode=chosen==='chase'?'play':chosen;buddy.ai.timer=ai.timer;buddy.ai.buddy=cat;}}
+ if(ai.mode==='play'&&ai.timer<=0){ai.mode='wander';ai.timer=1;ai.buddy=null;}if(['greet','paw','cuddle','wrestle','chase'].includes(ai.mode)&&ai.timer<=0){ai.mode='wander';ai.timer=.8+Math.random()*1.5;ai.buddy=null;}
  let target=ai.target||{x:cat.g.position.x,z:cat.g.position.z};
  if(ai.mode==='escape'){const dx=cat.g.position.x-player.position.x,dz=cat.g.position.z-player.position.z,d=Math.max(.01,Math.hypot(dx,dz));target=clampPoint({x:cat.g.position.x+dx/d*16,z:cat.g.position.z+dz/d*16});}
- else if(ai.mode==='play'&&ai.buddy){target={x:ai.buddy.g.position.x+Math.sin(now*.002+cat.phase)*1.2,z:ai.buddy.g.position.z+Math.cos(now*.002+cat.phase)*1.2};}
- else if(ai.mode==='pounce'){target=ai.target;}
- else if(['idle','sit','sniff','groom','stretch','roll','startle','curious'].includes(ai.mode)){target={x:cat.g.position.x,z:cat.g.position.z};}
+ else if((ai.mode==='play'||ai.mode==='chase')&&ai.buddy){target={x:ai.buddy.g.position.x+Math.sin(now*.002+cat.phase)*1.2,z:ai.buddy.g.position.z+Math.cos(now*.002+cat.phase)*1.2};}else if(ai.mode==='butterfly'){target=ai.target;}else if(ai.mode==='pounce'){target=ai.target;}
+ else if(['idle','sit','sniff','groom','stretch','roll','startle','curious','yawn','wash','rubPlayer','sleep','greet','paw','cuddle','wrestle'].includes(ai.mode)){target={x:cat.g.position.x,z:cat.g.position.z};}if(ai.mode==='rubPlayer'&&started&&!open){target={x:player.position.x,z:player.position.z};}
  target=clampPoint(target);
  const dx=target.x-cat.g.position.x,dz=target.z-cat.g.position.z,dist=Math.hypot(dx,dz);
- const moving=['wander','escape','play','pounce'].includes(ai.mode)&&dist>.25;
- const speed=ai.mode==='escape'?3.1:ai.mode==='play'?1.45:ai.mode==='pounce'?1.8:ai.mode==='wander'?ai.speed:0;
+ const moving=['wander','escape','play','pounce','butterfly','chase','rubPlayer'].includes(ai.mode)&&dist>.25;
+ const speed=ai.mode==='escape'?3.1:ai.mode==='play'||ai.mode==='chase'?1.45:ai.mode==='pounce'?1.8:ai.mode==='butterfly'?1.65:ai.mode==='rubPlayer'?1.15:ai.mode==='wander'?ai.speed:0;
  // Smooth acceleration/deceleration rather than teleport-like lerp. Wander is deliberately slow.
  ai.velocity=(ai.velocity||0)+( (moving?speed:0)- (ai.velocity||0))*Math.min(1,dt*2.2);
  const step=Math.min(dist,ai.velocity*dt);
@@ -993,8 +992,8 @@ cityCats.forEach((cat,i)=>{
  const sniff=Math.sin(now*.004+cat.phase)*.12;
  const sit=ai.mode==='sit'||ai.mode==='groom'||ai.mode==='roll';
  const crouch=ai.mode==='startle'||ai.mode==='sniff'||ai.mode==='play'||ai.mode==='pounce';
- cat.g.position.y=movingBob+(ai.mode==='play'?Math.max(0,Math.sin(now*.012+cat.phase))*.16:ai.mode==='pounce'?Math.max(0,Math.sin(now*.018+cat.phase))* .28:ai.mode==='roll'?Math.abs(Math.sin(now*.009+cat.phase))*.035:0);
- cat.g.rotation.z+=((ai.mode==='play'?Math.sin(now*.014+cat.phase)*.12:ai.mode==='roll'?Math.sin(now*.01+cat.phase)*.65:ai.mode==='pounce'?Math.sin(now*.02+cat.phase)*.22:0)-cat.g.rotation.z)*Math.min(1,dt*4);
+ cat.g.position.y=movingBob+(ai.mode==='play'||ai.mode==='chase'?Math.max(0,Math.sin(now*.012+cat.phase))*.16:ai.mode==='pounce'?Math.max(0,Math.sin(now*.018+cat.phase))*.28:ai.mode==='roll'?Math.abs(Math.sin(now*.009+cat.phase))*.035:ai.mode==='sleep'?Math.sin(now*.0018+cat.phase)*.012:0);
+ cat.g.rotation.z+=((ai.mode==='play'||ai.mode==='chase'||ai.mode==='wrestle'?Math.sin(now*.014+cat.phase)*.12:ai.mode==='sleep'?.82:ai.mode==='cuddle'?.18:ai.mode==='roll'?Math.sin(now*.01+cat.phase)*.65:ai.mode==='pounce'?Math.sin(now*.02+cat.phase)*.22:0)-cat.g.rotation.z)*Math.min(1,dt*4);
  cat.g.rotation.x+=((ai.mode==='escape'?Math.sin(now*.018+cat.phase)*.12:0)-cat.g.rotation.x)*Math.min(1,dt*4);
  cat.legs.forEach(leg=>{
   const front=leg.frontBack===1;
@@ -1004,11 +1003,11 @@ cityCats.forEach((cat,i)=>{
   leg.pivot.rotation.z=ai.mode==='play'?leg.side*.15:0;
  });
  cat.head.rotation.y=(ai.mode==='curious'||ai.mode==='startle'?Math.sin(now*.006+cat.phase)*.08:Math.sin(now*.002+cat.phase)*.13);
- cat.head.rotation.x=(ai.mode==='sniff'?-.35:ai.mode==='groom'?.3:ai.mode==='sit'?.08:ai.mode==='startle'?.05:ai.mode==='pounce'?.24:ai.mode==='roll'?-.18:0)+sniff;
- cat.head.rotation.z=ai.mode==='groom'?Math.sin(now*.014+cat.phase)*.16:ai.mode==='curious'?Math.sin(now*.01+cat.phase)*.1:0;
+ cat.head.rotation.x=(ai.mode==='sniff'?-.35:ai.mode==='groom'||ai.mode==='wash'?.3:ai.mode==='sit'?.08:ai.mode==='startle'?.05:ai.mode==='pounce'?.24:ai.mode==='roll'?-.18:ai.mode==='sleep'?.48:ai.mode==='yawn'?-.28:ai.mode==='cuddle'?.12:0)+sniff;
+ cat.head.rotation.z=ai.mode==='groom'||ai.mode==='wash'?Math.sin(now*.014+cat.phase)*.16:ai.mode==='curious'?Math.sin(now*.01+cat.phase)*.1:ai.mode==='sleep'?.08:ai.mode==='yawn'?Math.sin(now*.008)*.12:0;
  cat.tail.rotation.x=Math.sin(now*.004+cat.phase)*.28+(ai.mode==='escape'?.25:ai.mode==='startle'?.5:ai.mode==='play'?Math.sin(now*.02+cat.phase)*.45:ai.mode==='roll'?.15:0);
  cat.tail.rotation.y=Math.sin(now*.003+cat.phase)*.32+(ai.mode==='play'?Math.sin(now*.016+cat.phase)*.55:ai.mode==='pounce'?Math.sin(now*.02+cat.phase)*.4:0);
- cat.tail.rotation.z=Math.sin(now*.005+cat.phase)*.2+(ai.mode==='curious'?.18:ai.mode==='startle'?.3:ai.mode==='roll'?Math.sin(now*.01+cat.phase)*.5:0);
+ cat.tail.rotation.z=Math.sin(now*.005+cat.phase)*.2+(ai.mode==='curious'?.18:ai.mode==='startle'?.3:ai.mode==='roll'?Math.sin(now*.01+cat.phase)*.5:ai.mode==='sleep'?.06:0);cat.ears&&cat.ears.forEach((ear,j)=>{ear.mesh.rotation.z=ear.baseZ+Math.sin(now*.006+cat.phase+j*2.4)*.055+(ai.mode==='startle'?ear.side*.12:0)});if(ai.mode==='sleep')cat.eyes.forEach(e=>{e.scale.y=.008});else cat.eyes.forEach(e=>{e.scale.y=e.userData.openScaleY});if(ai.mode==='rubPlayer'&&playerGap<1.25)cat.g.rotation.y=Math.atan2(player.position.x-cat.g.position.x,player.position.z-cat.g.position.z)+Math.PI;if(['greet','paw','cuddle','wrestle'].includes(ai.mode)&&ai.buddy){const sx=ai.buddy.g.position.x-cat.g.position.x,sz=ai.buddy.g.position.z-cat.g.position.z;cat.g.rotation.y=Math.atan2(sx,sz);if(ai.mode==='cuddle'){cat.g.position.x+=sx*dt*.08;cat.g.position.z+=sz*dt*.08;}if(ai.mode==='wrestle')cat.g.rotation.z=Math.sin(now*.018+cat.phase)*.2;}
 });women.forEach(w=>{blinkCharacter(w.faceEyes,w.blinkState,now);
  // Girls notice cats only when one wanders into their nearby personal area.
  if(!w.catReact){w.catReact={cooldown:0,remaining:0,baseYaw:0,catYaw:0,kind:0};}
