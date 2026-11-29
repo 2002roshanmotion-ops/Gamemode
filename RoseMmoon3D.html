@@ -1119,14 +1119,10 @@ function updateCityTraffic(dt,now){
   // Brake for another vehicle ahead in the same lane, leaving a safe following gap.
   let obstacle=false;
   for(const other of cityTraffic){
-   if(other===item||other.kind!==item.kind)continue;
-   if(item.kind==='loop'&&other.lane===item.lane){
-    const gap=((other.progress-item.progress+1)%1)*trafficLoopLength;
-    if(gap>0&&gap<9.5)obstacle=true;
-   }else if(item.kind==='straight'&&other.lane===item.lane&&other.direction===item.direction){
-    const gap=(other.group.position.z-car.position.z)*forwardZ;
-    if(gap>0&&gap<9.5)obstacle=true;
-   }
+   if(other===item)continue;
+   const dx=other.group.position.x-car.position.x,dz=other.group.position.z-car.position.z;
+   const ahead=dx*forwardX+dz*forwardZ,side=Math.abs(dx*forwardZ-dz*forwardX);
+   if(ahead>0&&ahead<10&&side<3.1)obstacle=true;
   }
   // A pedestrian/player directly in the lane is also treated as an obstacle.
   if(player&&player.position){
@@ -1142,14 +1138,32 @@ function updateCityTraffic(dt,now){
   if(item.kind==='loop'){
    item.progress=(item.progress+(item.speedNow/trafficLoopLength)*dt)%1;
    p=trafficLoop.getPointAt(item.progress);tangent=trafficLoop.getTangentAt(item.progress);
-   car.position.x=p.x-tangent.z*item.lane;car.position.z=p.z+tangent.x*item.lane;
-   car.rotation.y=Math.atan2(tangent.x,tangent.z);
+   // Cars may branch from either centre-road junction onto the tunnel boulevard.
+   const junction=Math.abs(p.x)<1.8&&(Math.abs(p.z-26)<2.8||Math.abs(p.z+86)<2.8);
+   if(junction&&item.speedNow>1&&Math.random()<dt*1.8){
+    const atFront=p.z>0;
+    item.kind='straight';item.direction=atFront?1:-1;
+    item.progress=THREE.MathUtils.clamp((31-p.z)/122,0,1);
+    item.lane=(item.lane<0?-1:1)*1.75;
+    car.position.set(item.lane,.025,p.z);car.rotation.y=item.direction>0?Math.PI:0;
+   }else{
+    car.position.x=p.x-tangent.z*item.lane;car.position.z=p.z+tangent.x*item.lane;
+    car.rotation.y=Math.atan2(tangent.x,tangent.z);
+   }
   }else{
-   item.progress+= (item.speedNow/122)*dt*item.direction;
-   if(item.progress>1){item.progress=1;item.direction=-1;item.stopTimer=.45;}
-   if(item.progress<0){item.progress=0;item.direction=1;item.stopTimer=.45;}
-   car.position.x=item.lane;car.position.z=31-item.progress*122;
-   car.rotation.y=item.direction>0?Math.PI:0;
+   item.progress+=(item.speedNow/122)*dt*item.direction;
+   if(item.progress>1||item.progress<0){
+    const atFront=item.progress<0,endpoint=new THREE.Vector3(0,0,atFront?26:-86);
+    let best=Infinity,bestProgress=0;
+    for(let k=0;k<240;k++){const q=k/240,d=trafficLoop.getPointAt(q).distanceTo(endpoint);if(d<best){best=d;bestProgress=q;}}
+    item.kind='loop';item.progress=bestProgress;item.lane=(item.lane<0?-1:1)*1.65;item.stopTimer=.35;
+    p=trafficLoop.getPointAt(item.progress);tangent=trafficLoop.getTangentAt(item.progress);
+    car.position.x=p.x-tangent.z*item.lane;car.position.z=p.z+tangent.x*item.lane;
+    car.rotation.y=Math.atan2(tangent.x,tangent.z);
+   }else{
+    car.position.x=item.lane;car.position.z=31-item.progress*122;
+    car.rotation.y=item.direction>0?Math.PI:0;
+   }
   }
   car.position.y=.025+(moving?Math.sin(car.userData.phase)*.008:0);
   const wheelSpin=dt*item.speedNow/.44*(item.kind==='loop'?1:1);
