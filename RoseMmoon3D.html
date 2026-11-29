@@ -1069,9 +1069,12 @@ function makeCityCar(color,accentColor){
  const brakeLights=[];
  for(const side of [-1,1]){
   for(const z of [-1.48,1.48]){
-   const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.44,.44,.25,20),trimMat);wheel.rotation.z=Math.PI/2;wheel.position.set(side*1.08,.46,z);wheel.castShadow=true;car.add(wheel);
-   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.265,16),M(accentColor,.28,.65));hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);car.add(hub);
+   const front=z>0,steerPivot=new THREE.Group();steerPivot.position.set(side*1.08,.46,z);car.add(steerPivot);
+   const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.44,.44,.25,20),trimMat);wheel.rotation.z=Math.PI/2;wheel.castShadow=true;steerPivot.add(wheel);
+   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.265,16),M(accentColor,.28,.65));hub.rotation.z=Math.PI/2;steerPivot.add(hub);
    car.userData.wheels=(car.userData.wheels||[]).concat(wheel,hub);
+   if(front)car.userData.steeringWheels=(car.userData.steeringWheels||[]).concat(steerPivot);
+  }
   }
   add(new THREE.BoxGeometry(.38,.18,.09),lampMat,side*.72,.82,2.27);
   const rear=add(new THREE.BoxGeometry(.38,.2,.1),tailMat,side*.72,.82,-2.27);brakeLights.push(rear);
@@ -1166,8 +1169,18 @@ function updateCityTraffic(dt,now){
    }
   }
   car.position.y=.025+(moving?Math.sin(car.userData.phase)*.008:0);
-  const wheelSpin=dt*item.speedNow/.44*(item.kind==='loop'?1:1);
+  const wheelSpin=dt*item.speedNow/.44;
   (car.userData.wheels||[]).forEach(w=>{w.rotation.x+=wheelSpin;});
+  // Front wheels visibly steer into bends; steering eases back to centre on straight roads.
+  const yawNow=car.rotation.y;
+  if(item.previousYaw===undefined)item.previousYaw=yawNow;
+  const yawDelta=Math.atan2(Math.sin(yawNow-item.previousYaw),Math.cos(yawNow-item.previousYaw));
+  item.previousYaw=yawNow;
+  const yawRate=dt>0?yawDelta/dt:0;
+  const steeringTarget=THREE.MathUtils.clamp(Math.atan(2.96*yawRate/Math.max(item.speedNow,2)),-.52,.52);
+  (car.userData.steeringWheels||[]).forEach(pivot=>{
+   pivot.rotation.y+=(steeringTarget-pivot.rotation.y)*Math.min(1,dt*8);
+  });
  }
 }
 player.position.set(0,0,3);
