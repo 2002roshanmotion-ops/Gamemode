@@ -339,7 +339,7 @@ pave.needsUpdate=true;roadMat.needsUpdate=true;sidewalkMat.needsUpdate=true;gras
 const tunnelZone={front:-53,back:-81.4,halfW:7.2};
 const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the camera while you walk through it
 {
- const hillZFront=tunnelZone.front-.4,hillLen=28,halfW=48,hillH=25,hillBack=hillZFront-hillLen;   // hill base: x ±40, z -58.4 … -86.4
+ const hillZFront=tunnelZone.front-.4,hillLen=28,halfW=50.5,hillH=25,hillBack=hillZFront-hillLen;   // widened hill base: x ±50.5; keep clear of the perimeter road
  const bw=tunnelZone.halfW,bwall=4.2,bapex=bwall+bw;                   // tunnel: 10.4 wide, 8.6 high at the crown
  const smooth=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)};
  const archTop=x=>Math.abs(x)>=bw?bwall:bwall+Math.sqrt(bw*bw-x*x);
