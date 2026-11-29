@@ -701,29 +701,16 @@ const roadBuildStart=scene.children.length;
  cleanUv.needsUpdate=true;
  const cleanLane=new THREE.Mesh(cleanGeo,roadMat);
  cleanLane.rotation.x=-Math.PI/2;
- cleanLane.position.set(0,.18,mid);
+ // Match the perimeter asphalt exactly; the shared height removes visible lips/seams.
+ cleanLane.position.set(0,.14,mid);
  cleanLane.receiveShadow=true;scene.add(cleanLane);
  for(let z=front-5;z>rear+5;z-=8){
   const dash=new THREE.Mesh(new THREE.PlaneGeometry(.18,4.0),roadLine);
   dash.rotation.x=-Math.PI/2;dash.position.set(0,.105,z);scene.add(dash);
  }
 }
-// Smooth quarter-circle asphalt joins at the four corners of each centre-road
-// connection. These extend the road surface as one rounded turning apron.
-{
- const roadEdge=9.5/2,turnRadius=4.75,k=.5522847498;
- for(const junctionZ of [26,-86])for(const sx of [-1,1])for(const sz of [-1,1]){
-  const corner=new THREE.Shape();
-  corner.moveTo(0,0);
-  corner.lineTo(sx*turnRadius,0);
-  corner.bezierCurveTo(sx*turnRadius,-sz*turnRadius*(1-k),sx*turnRadius*(1-k),-sz*turnRadius,0,-sz*turnRadius);
-  corner.lineTo(0,0);
-  const geo=new THREE.ShapeGeometry(corner,32);geo.rotateX(-Math.PI/2);
-  const mesh=new THREE.Mesh(geo,roadMat);
-  mesh.position.set(sx*roadEdge,.19,junctionZ+sz*roadEdge);
-  mesh.receiveShadow=true;scene.add(mesh);
- }
-}
+// No corner patches: the centre-road overlay meets the perimeter asphalt
+// edge-to-edge at the same elevation, creating one continuous road surface.
 // Collect all road meshes created above—including the straight section, rounded loop,
 // border paving and markings—under one shared parent group.
 for(const roadPart of scene.children.slice(roadBuildStart))unifiedRoadGroup.add(roadPart);
