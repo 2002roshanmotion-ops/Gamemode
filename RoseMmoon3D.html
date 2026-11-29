@@ -804,28 +804,34 @@ women.forEach((w,i)=>{
  w.blinkState={nextBlink:performance.now()+Math.random()*2500,blinkStart:0};
 });
 
-// Give every static city prop a physical collision body, not just the shop walls.
+// Add automatic collision only to substantial, opaque, upright solid props.
+// Small trim, lights, flowers, road paint, glass and instanced decoration must not
+// create invisible AABB walls around the player. Essential shop and building walls
+// already have accurately placed explicit colliders above.
 if(physicsWorld){
  scene.updateMatrixWorld(true);
  let cityPropColliders=0;
  for(const object of scene.children){
-  // The tunnel is hollow by design; its dedicated side colliders protect the hill.
-  // Never approximate its arch, ribs, lights or instanced decorations with solid AABBs.
+  // The tunnel is hollow by design: never create a box collider for its arch or fixtures.
   if(object.userData?.tunnelPart)continue;
-  if(!object.isMesh||!object.geometry)continue;
+  if(!object.isMesh||object.isInstancedMesh||!object.geometry)continue;
+  const mats=Array.isArray(object.material)?object.material:[object.material];
+  if(mats.some(mat=>mat?.transparent||mat?.opacity<.98))continue;
   const bounds=new THREE.Box3().setFromObject(object);
   if(bounds.isEmpty())continue;
   const size=new THREE.Vector3(),center=new THREE.Vector3();
   bounds.getSize(size);bounds.getCenter(center);
-  // Ignore the huge city ground slab; the dedicated ground collider handles it.
-  if(size.x>20||size.z>20||size.y<.06)continue;
-  const halfX=Math.max(.06,size.x/2),halfY=Math.max(.06,size.y/2),halfZ=Math.max(.06,size.z/2);
+  // Ignore ground/road slabs, flat markings, thin poles and small decorative pieces.
+  if(size.x>20||size.z>20||size.y<.7)continue;
+  if(size.x<.42||size.z<.42)continue;
+  if(size.x*size.z<.35)continue;
+  const halfX=size.x/2,halfY=size.y/2,halfZ=size.z/2;
   const body=new CANNON.Body({mass:0,material:physicsMaterials.ground});
   body.addShape(new CANNON.Box(new CANNON.Vec3(halfX,halfY,halfZ)));
   body.position.set(center.x,center.y,center.z);
   physicsWorld.addBody(body);cityPropColliders++;
  }
- console.log('City prop colliders:',cityPropColliders);
+ console.log('Filtered solid prop colliders:',cityPropColliders);
 }
 player.position.set(0,0,3);
 if(physicsWorld){
