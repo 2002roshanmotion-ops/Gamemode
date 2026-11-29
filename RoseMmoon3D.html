@@ -561,12 +561,21 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
 // Small ornamental garden props replaced by natural perimeter scenery.
 // Expanded luxury shopping district: detailed streets, lighting and architecture
 
-// Central straight road, its shoulders and markings intentionally removed.
-// The rounded perimeter loop remains as the only city road.
+// One straight access road connects the tunnel midpoint to the front side of the perimeter boulevard.
+{
+ const tunnelRoadStart=(tunnelZone.front+tunnelZone.back)/2;
+ const frontRoadJoin=-30+56-(9.5/2);
+ const roadLength=frontRoadJoin-tunnelRoadStart;
+ const roadMidZ=(frontRoadJoin+tunnelRoadStart)/2;
+ block(9.5,.05,roadLength,roadMat,0,.025,roadMidZ);
+ // Subtle broken centre markings guide the straight route without adding extra roads.
+ for(let z=tunnelRoadStart+5;z<frontRoadJoin-2;z+=9){
+  block(.13,.018,3.4,roadLine,0,.06,z);
+ }
+}
 // Rounded perimeter boulevard with smooth quarter-circle corners and a continuous centre-road connection.
 {
- const ringX=56,ringZ=-30,ringHalfZ=56,ringHalfX=56,roadW=9.5;
- const roundedRect=(halfW,halfD,radius)=>{
+ const ringX=56,ringZ=-30,ringHalfZ=56,ringHalfX=56,roadW=9.5; const roundedRect=(halfW,halfD,radius)=>{
   const sh=new THREE.Shape(),x=halfW,z=halfD,r=Math.min(radius,halfW,halfD);
   sh.moveTo(-x+r,-z);sh.lineTo(x-r,-z);sh.quadraticCurveTo(x,-z,x,-z+r);
   sh.lineTo(x,z-r);sh.quadraticCurveTo(x,z,x-r,z);
