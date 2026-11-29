@@ -84,22 +84,30 @@ function makeCuteCat(x,z,coatColor,accentColor){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
  const coat=M(coatColor,.82),cream=M(0xfff4e8,.86),accent=M(accentColor,.48),pinkNose=M(0xff9dbb,.35),eye=M(0x38263a,.2),shine=M(0xffffff,.15);
  const add=(geo,mat,pos,scale)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;g.add(m);return m};
- add(new THREE.SphereGeometry(.34,20,16),coat,[0,.42,0],[1.12,.92,1.18]); // seated body
- add(new THREE.SphereGeometry(.25,18,14),cream,[0,.22,.2],[.9,.45,.9]); // belly
+ const addHead=(geo,mat,pos,scale)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;head.add(m);return m};
+ add(new THREE.SphereGeometry(.34,20,16),coat,[0,.42,0],[1.12,.92,1.18]);
+ add(new THREE.SphereGeometry(.25,18,14),cream,[0,.22,.2],[.9,.45,.9]);
  const head=new THREE.Group();head.position.set(0,.83,.16);g.add(head);
  const h=new THREE.Mesh(new THREE.SphereGeometry(.31,24,18),coat);h.scale.set(1.05,.92,.92);h.castShadow=true;head.add(h);
  for(const side of [-1,1]){
   const ear=new THREE.Mesh(new THREE.ConeGeometry(.13,.29,12),coat);ear.position.set(side*.22,.25,.02);ear.rotation.z=-side*.18;ear.castShadow=true;head.add(ear);
   const inner=new THREE.Mesh(new THREE.ConeGeometry(.073,.19,10),pinkNose);inner.position.set(side*.22,.245,.095);inner.rotation.z=-side*.18;head.add(inner);
-  const e=add(new THREE.SphereGeometry(.043,12,10),eye,[side*.115,.035,.265],[.9,1.18,.55]);
-  add(new THREE.SphereGeometry(.014,8,6),shine,[side*.105,.052,.29]);
-  // soft little whiskers on both cheeks
-  for(let j=0;j<2;j++){const line=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.19,5),cream);line.position.set(side*.24,-.035-j*.035,.22);line.rotation.z=side*(Math.PI/2-.18+j*.16);head.add(line)}
+  // Large, round, symmetrical eyes with layered highlights—keep every facial part on the head.
+  addHead(new THREE.SphereGeometry(.052,16,12),eye,[side*.115,.035,.265],[.9,1.2,.58]);
+  addHead(new THREE.SphereGeometry(.019,10,8),shine,[side*.098,.055,.29]);
+  addHead(new THREE.SphereGeometry(.008,8,6),shine,[side*.132,.018,.29]);
+  // Soft cheek puffs and whiskers, mirrored on both sides.
+  addHead(new THREE.SphereGeometry(.075,14,10),cream,[side*.065,-.085,.25],[1,.72,.62]);
+  for(let j=0;j<2;j++){
+   const points=[new THREE.Vector3(side*.12,-.085-j*.045,.26),new THREE.Vector3(side*.23,-.085-j*.045,.275),new THREE.Vector3(side*.34,-.07-j*.065,.255)];
+   const whisker=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),8,.0035,5,false),cream);head.add(whisker);
+  }
  }
- add(new THREE.SphereGeometry(.035,10,8),pinkNose,[0,-.055,.28]);
- // tiny mouth
- const mouth=new THREE.Mesh(new THREE.TorusGeometry(.035,.004,5,12,Math.PI),cream);mouth.position.set(0,-.095,.275);mouth.rotation.z=Math.PI;head.add(mouth);
- // cute collar and a small charm
+ // Small heart-like nose and a neat little smiling mouth centered below it.
+ addHead(new THREE.SphereGeometry(.027,12,10),pinkNose,[0,-.052,.31],[1.15,.72,.65]);
+ const mouthLeft=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0,-.08,.3),new THREE.Vector3(-.018,-.105,.305),new THREE.Vector3(-.04,-.105,.3)]),8,.004,5,false),eye);head.add(mouthLeft);
+ const mouthRight=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0,-.08,.3),new THREE.Vector3(.018,-.105,.305),new THREE.Vector3(.04,-.105,.3)]),8,.004,5,false),eye);head.add(mouthRight);
+ // Cute collar and a little charm.
  add(new THREE.TorusGeometry(.22,.025,6,24),accent,[0,.57,.02],[1,1,.92]);
  add(new THREE.SphereGeometry(.035,10,8),pinkNose,[0,.54,.23]);
  const tail=new THREE.Group();tail.position.set(.27,.48,-.2);g.add(tail);
