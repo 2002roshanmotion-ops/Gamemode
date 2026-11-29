@@ -475,20 +475,8 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
 // Small ornamental garden props replaced by natural perimeter scenery.
 // Expanded luxury shopping district: detailed streets, lighting and architecture
 
-// Central connector ends flush at the outside edges of the two perimeter-road crossings.
-// Perimeter road centres are z=-86 and z=26; each is 5.2 units wide.
-const centreRoadLength=117.6;
-block(5.2,.12,centreRoadLength,roadMat,0,.02,-30);
-// Matching pink pedestrian shoulders stay inside the loop and stop cleanly at each junction.
-for(const seg of [{a:-83.2,b:23.2}]){
- const len=seg.b-seg.a,mid=(seg.a+seg.b)/2;
- block(1.8,.16,len,sidewalkMat,-3.5,.1,mid);block(1.8,.16,len,sidewalkMat,3.5,.1,mid);
-}
-// Dashed edge markings only on the inner connector, not beyond either junction.
-for(let z=-79;z<=19;z+=8){
- block(.12,.018,3.2,roadLine,-2.5,.105,z);
- block(.12,.018,3.2,roadLine,2.5,.105,z);
-}
+// Central straight road, its shoulders and markings intentionally removed.
+// The rounded perimeter loop remains as the only city road.
 // Rounded perimeter boulevard with smooth quarter-circle corners and a continuous centre-road connection.
 {
  const ringX=56,ringZ=-30,ringHalfZ=56,ringHalfX=56,roadW=5.2;
@@ -510,18 +498,7 @@ for(let z=-79;z<=19;z+=8){
  };
  // Asphalt is a true rounded rectangular loop, not four overlapping square-ended slabs.
  makeRoadRing(ringHalfX+roadW/2,ringHalfZ+roadW/2,11,ringHalfX-roadW/2,ringHalfZ-roadW/2,5.8,roadMat,.025);
- // Seamless junction patches join the straight centre boulevard to both sides
- // of the rounded perimeter loop, eliminating tiny visual gaps at crossings.
- for(const z of [ringZ-ringHalfZ,ringZ+ringHalfZ]){
-  // Rebuild each crossing as one continuous asphalt throat through the full perimeter
-  // road and inner paving band. This removes the thin exposed-ground seams at the join.
-  block(roadW,.055,18,roadMat,0,.075,z);
-  // Continue the two boulevard pavements into the inner pedestrian path, without
-  // allowing raised paving to cover the driving lane.
-  for(const side of [-1,1]){
-   block(1.8,.035,7.5,sidewalkMat,side*3.5,.095,z+(z<ringZ?5.2:-5.2));
-  }
- }
+ // No centre-road junction patches; the perimeter loop remains uninterrupted.
  // Rounded pink paving bands outside the road loop.
  makeRoadRing(ringHalfX+roadW/2+1.8,ringHalfZ+roadW/2+1.8,13,ringHalfX+roadW/2,ringHalfZ+roadW/2,11,sidewalkMat,.07);
  makeRoadRing(ringHalfX-roadW/2,ringHalfZ-roadW/2,5.8,ringHalfX-roadW/2-1.8,ringHalfZ-roadW/2-1.8,4,sidewalkMat,.07);
@@ -537,7 +514,7 @@ for(let z=-79;z<=19;z+=8){
 // Keep a single straight central boulevard; remove both cross streets and their sidewalks.
 // Road markings removed for a clean, uninterrupted road surface.
 function streetLamp(x,z){let pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.11,4.7,10),gold);pole.position.set(x,2.35,z);scene.add(pole);let side=x<0?1:-1;block(.9,.09,.12,gold,x+side*.35,4.55,z);let shade=new THREE.Mesh(new THREE.SphereGeometry(.3,14,10),M(0xffe6ad,.25,.1));shade.scale.set(1,.55,1);shade.position.set(x+side*.75,4.42,z);scene.add(shade);let light=new THREE.PointLight(0xffd6ec,1.5,8);light.position.copy(shade.position);scene.add(light)}
-for(let z=-100;z<0;z+=18){streetLamp(-4.9,z);streetLamp(4.9,z)}
+// Centre-boulevard lamp rows removed with the centre road.
 // ---- Boulevard, shop and gate detail: trees, planters, benches, flower beds, gate garland and lanterns ----
 {
  const woodMat=M(0x8a5e3c,.75),planterMat=M(0xf7e8f0,.7),benchMat=M(0xd9a34e,.4,.5),lanternMat=new THREE.MeshStandardMaterial({color:0xffe1f1,emissive:0xff9fd0,emissiveIntensity:1.1,roughness:.3});
