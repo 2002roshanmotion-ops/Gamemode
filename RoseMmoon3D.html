@@ -1195,11 +1195,17 @@ function updateCityTraffic(dt,now){
   const moving=item.speedNow>.22;
   car.userData.brakeLights.forEach(light=>{light.material.emissiveIntensity=shouldBrake?2.4:.65;light.material.color.setHex(shouldBrake?0xff102c:0xff3158);});
   if(item.kind==='loop'){
+   // A car that has just left the centre road must finish one complete
+   // perimeter circuit before it can enter the centre road again.
+   if(Number.isFinite(item.centerLapRemaining)){
+    item.centerLapRemaining=Math.max(0,item.centerLapRemaining-item.speedNow*dt);
+   }
    item.progress=(item.progress+(item.speedNow/trafficLoopLength)*dt)%1;
    p=trafficLoop.getPointAt(item.progress);tangent=trafficLoop.getTangentAt(item.progress);
-   // Enter the middle boulevard with a real curved connector, not a sideways snap.
+   // Each eligible junction is a random route choice: branch inward or keep looping.
    const junction=Math.abs(p.x)<1.8&&(Math.abs(p.z-26)<2.8||Math.abs(p.z+86)<2.8);
-   if(junction&&item.speedNow>1&&Math.random()<dt*1.8){
+   const lapComplete=!Number.isFinite(item.centerLapRemaining)||item.centerLapRemaining<=0;
+   if(junction&&lapComplete&&item.speedNow>1&&Math.random()<dt*.58){
     const atFront=p.z>0,direction=atFront?1:-1,lane=direction>0?1.75:-1.75;
     const start=car.position.clone(),startTangent=tangent.clone().normalize();
     const end=new THREE.Vector3(lane,.025,p.z+(direction>0?-9:9));
@@ -1228,6 +1234,8 @@ function updateCityTraffic(dt,now){
      item.kind='straight';item.direction=item.turnDirection;item.lane=item.turnLane;item.progress=item.turnProgress;
     }else{
      item.kind='loop';item.progress=item.turnProgress;item.lane=-1.65;
+     // Begin the one-lap cooldown after the merge onto the perimeter is complete.
+     item.centerLapRemaining=trafficLoopLength;
     }
     item.turnCurve=null;item.turnT=0;
    }
