@@ -153,7 +153,8 @@ if(CANNON){
  physicsMaterials.ground=new CANNON.Material('city-ground');
  physicsMaterials.player=new CANNON.Material('player');
  physicsWorld.addContactMaterial(new CANNON.ContactMaterial(physicsMaterials.player,physicsMaterials.ground,{friction:.015,restitution:0}));
- makeStaticCollider(0,-.2,-30,64,.4,70);
+ // Continuous ground support runs beneath the open tunnel passage; its top is at ground level, not a blocking wall.
+ makeStaticCollider(0,-.2,-47.5,64,.4,105);
  // No perimeter walls: the city can be entered from any direction.
 }
 const gold=M(0xd9a34e,.3,.65),glass=new THREE.MeshStandardMaterial({color:0xffd9ee,roughness:.18,transparent:true,opacity:.58}),pave=M(0xd987b2),pink=M(0xf2a8ce);
