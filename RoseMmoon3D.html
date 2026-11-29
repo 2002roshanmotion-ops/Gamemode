@@ -1170,24 +1170,24 @@ function updateCityTraffic(dt,now){
     if(!walk&&ahead>0&&ahead<15&&Math.abs(car.position.x)<5.2)redSignalAhead=true;
    }
   }
-  let obstacleGap=Infinity,obstacleStopGap=4.8;
+  let obstacleGap=Infinity,obstacleStopGap=6.5;
   const checkObstacle=(x,z,radius,stopGap)=>{
    const dx=x-car.position.x,dz=z-car.position.z;
    const ahead=dx*forwardX+dz*forwardZ;
    const lateral=Math.abs(dx*forwardZ-dz*forwardX);
-   if(ahead>0&&ahead<15&&lateral<radius+1.25&&ahead<obstacleGap){obstacleGap=ahead;obstacleStopGap=stopGap;}
+   if(ahead>0&&ahead<24&&lateral<radius+1.45&&ahead<obstacleGap){obstacleGap=ahead;obstacleStopGap=stopGap;}
   };
   for(const other of cityTraffic){
    if(other===item||!other.group.userData.trafficReady)continue;
-   checkObstacle(other.group.position.x,other.group.position.z,1.25,5.8);
+   checkObstacle(other.group.position.x,other.group.position.z,1.45,8.5);
   }
-  checkObstacle(player.position.x,player.position.z,.65,4.8);
-  if(typeof women!=='undefined')women.forEach(w=>checkObstacle(w.g.position.x,w.g.position.z,.8,4.8));
-  if(typeof cityCats!=='undefined')cityCats.forEach(cat=>checkObstacle(cat.g.position.x,cat.g.position.z,.55,3.8));
+  checkObstacle(player.position.x,player.position.z,.75,6.5);
+  if(typeof women!=='undefined')women.forEach(w=>checkObstacle(w.g.position.x,w.g.position.z,.8,6));
+  if(typeof cityCats!=='undefined')cityCats.forEach(cat=>checkObstacle(cat.g.position.x,cat.g.position.z,.55,5));
   const obstacleAhead=obstacleGap<obstacleStopGap+10;
-  const shouldBrake=redSignalAhead||(obstacleAhead&&obstacleGap<=obstacleStopGap+Math.max(0,item.speedNow*1.05));
+  const shouldBrake=redSignalAhead||(obstacleAhead&&obstacleGap<=obstacleStopGap+Math.max(0,item.speedNow*1.5));
   const targetSpeed=shouldBrake?0:item.cruise;
-  item.speedNow+=(targetSpeed-item.speedNow)*Math.min(1,dt*(shouldBrake?5.5:1.15));
+  item.speedNow+=(targetSpeed-item.speedNow)*Math.min(1,dt*(shouldBrake?7.5:1.15));
   const moving=item.speedNow>.22;
   car.userData.brakeLights.forEach(light=>{light.material.emissiveIntensity=shouldBrake?2.4:.65;light.material.color.setHex(shouldBrake?0xff102c:0xff3158);});
   if(item.kind==='loop'){
