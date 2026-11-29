@@ -413,17 +413,7 @@ for(let z=-54;z<0;z+=18){streetLamp(-4.9,z);streetLamp(4.9,z)}
 // ---- Boulevard, shop and gate detail: trees, planters, benches, flower beds, gate garland and lanterns ----
 {
  const woodMat=M(0x8a5e3c,.75),planterMat=M(0xf7e8f0,.7),benchMat=M(0xd9a34e,.4,.5),lanternMat=new THREE.MeshStandardMaterial({color:0xffe1f1,emissive:0xff9fd0,emissiveIntensity:1.1,roughness:.3});
- // Trees in the grass verge beside the sidewalks, kept clear of the shop fronts and the gate.
- for(const sx of [-1,1]){
-  for(let z=-4;z>-21;z-=8)plantTree(sx*6.6,0,z+rr(-.6,.6),rr(.9,1.1),{sakura:sx>0&&Math.random()<.6});
-  for(let z=-35;z>-45;z-=8)plantTree(sx*6.6,0,z+rr(-.6,.6),rr(.9,1.05));
- }
- // Benches on the verge, facing the boulevard.
- for(const sx of [-1,1])for(const z of [-12,-40]){
-  block(.5,.09,1.6,benchMat,sx*5.7,.5,z);
-  block(.09,.5,1.6,woodMat,sx*5.93,.8,z);
-  for(const dz of [-.65,.65])block(.45,.5,.08,woodMat,sx*5.7,.25,z+dz);
- }
+ // Removed trees and benches in front of both shops to keep entrances clear.
  // Flower planters along the shop fronts.
  for(const [sz,sxC] of [[-21.2,11],[-21.2,-11]]){
   block(12,.5,.7,planterMat,sxC,.25,sz);
