@@ -439,8 +439,11 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
  // Leave a generous clear bore for the player capsule; side colliders begin beyond the arch.
  const clearBoreHalfW=bw+.9;
  const flankW=halfW+2-clearBoreHalfW;
+ // The hill mesh itself is shifted +5 once. Place the side-wall colliders at
+ // the exact shifted hill midpoint; do not add a second +5 offset.
+ const hillColliderCenterZ=hillBack+tunnelMoveZ+hillLen/2;
  for(const sx of [-1,1]){
-  makeStaticCollider(sx*(clearBoreHalfW+flankW/2),15,hillZFront-hillLen/2+5+tunnelMoveZ,flankW,30,hillLen);
+  makeStaticCollider(sx*(clearBoreHalfW+flankW/2),15,hillColliderCenterZ,flankW,30,hillLen);
  }
  // Shift every tunnel-built scene object five units toward the entrance gate.
  // Keep the point lights in an explicit list so their world-space positions are shifted
