@@ -560,7 +560,7 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
 // Expanded luxury shopping district: detailed streets, lighting and architecture
 
 // The centre connector road is removed; keep the rounded perimeter boulevard only.
-// Straight centre road: match the perimeter boulevard asphalt, width and surface level.
+// Straight centre road: match the perimeter boulevard asphalt, width, UV texture scale and surface height.
 {
  const roadW=9.5;
  const tunnelRoadStart=(tunnelZone.front+tunnelZone.back)/2;
@@ -568,9 +568,13 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
  const roadEndZ=ringCenterZ+roadW/2;
  const roadLength=roadEndZ-tunnelRoadStart;
  const roadMidZ=(roadEndZ+tunnelRoadStart)/2;
- const centreRoad=new THREE.Mesh(new THREE.PlaneGeometry(roadW,roadLength),roadMat);
+ const centreGeo=new THREE.PlaneGeometry(roadW,roadLength);
+ const centrePos=centreGeo.attributes.position,centreUv=centreGeo.attributes.uv;
+ for(let i=0;i<centrePos.count;i++)centreUv.setXY(i,centrePos.getX(i),roadMidZ-centrePos.getY(i)+30);
+ centreUv.needsUpdate=true;
+ const centreRoad=new THREE.Mesh(centreGeo,roadMat);
  centreRoad.rotation.x=-Math.PI/2;
- centreRoad.position.set(0,.027,roadMidZ);
+ centreRoad.position.set(0,.025,roadMidZ);
  centreRoad.receiveShadow=true;
  scene.add(centreRoad);
  // Broken white centre marking, aligned with the road and stopped before the junction.
@@ -582,6 +586,7 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
  }
 }
 // Matching rear connector: continue straight from the tunnel's back exit to the rear perimeter boulevard.
+// Connector UVs use the same local-world mapping as the rounded ShapeGeometry asphalt ring.
 {
  const roadW=9.5;
  const tunnelBack=tunnelZone.back;
@@ -589,9 +594,13 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
  const roadEndZ=ringCenterZ-ringHalfZ-roadW/2;
  const roadLength=tunnelBack-roadEndZ;
  const roadMidZ=(tunnelBack+roadEndZ)/2;
- const rearRoad=new THREE.Mesh(new THREE.PlaneGeometry(roadW,roadLength),roadMat);
+ const rearGeo=new THREE.PlaneGeometry(roadW,roadLength);
+ const rearPos=rearGeo.attributes.position,rearUv=rearGeo.attributes.uv;
+ for(let i=0;i<rearPos.count;i++)rearUv.setXY(i,rearPos.getX(i),roadMidZ-rearPos.getY(i)+30);
+ rearUv.needsUpdate=true;
+ const rearRoad=new THREE.Mesh(rearGeo,roadMat);
  rearRoad.rotation.x=-Math.PI/2;
- rearRoad.position.set(0,.027,roadMidZ);
+ rearRoad.position.set(0,.025,roadMidZ);
  rearRoad.receiveShadow=true;
  scene.add(rearRoad);
  // Continue the broken white centre line through the rear connector.
