@@ -721,6 +721,20 @@ const faceBase=new THREE.Mesh(new THREE.SphereGeometry(.255,24,20),new THREE.Mes
 faceBase.position.set(0,2.24,.105);faceBase.scale.set(.78,1.02,.58);playerRig.add(faceBase);
 const playerFaceEyes=addAnimeFace(playerRig,{y:2.24,z:.205,scale:1,skinMat:skin,hairMat:hair,irisMat:iris});
 const playerBlinkState={nextBlink:performance.now()+1800+Math.random()*1800,blinkStart:0};
+// Give every pedestrian the same detailed anime model as the player, with individual outfit colors.
+const npcOutfitPalettes=[{main:0x36b8e8,light:0x8be3fa,boots:0x1685c4},{main:0x8d55d8,light:0xc6a0f4,boots:0x6332a5},{main:0xf0a13b,light:0xffd27d,boots:0xc66a1d},{main:0x45b878,light:0x9ce6b5,boots:0x25844f}];
+const npcSourceMaterials={outfit,outfitL,boots,bootsDark};
+women.forEach((w,i)=>{
+ const rig=playerRig.clone(true),palette=npcOutfitPalettes[i%npcOutfitPalettes.length];
+ rig.scale.setScalar(.96);
+ rig.traverse(obj=>{if(!obj.isMesh||!obj.material)return;const original=obj.material; if(original===npcSourceMaterials.outfit||original===npcSourceMaterials.outfitL||original===npcSourceMaterials.boots||original===npcSourceMaterials.bootsDark){const mat=original.clone();if(original===outfit)mat.color.setHex(palette.main);else if(original===outfitL)mat.color.setHex(palette.light);else if(original===boots)mat.color.setHex(palette.boots);else mat.color.setHex(palette.boots);obj.material=mat;}});
+ w.g.clear();w.g.add(rig);w.body=rig;
+ w.limbs=[];rig.children.forEach(ch=>{if(ch.isGroup&&Math.abs(ch.position.y-1.12)<.02&&Math.abs(ch.position.x)>.08)w.limbs.push({legPivot:ch,side:Math.sign(ch.position.x)});});
+ const legs=w.limbs;rig.children.forEach(ch=>{if(ch.isGroup&&Math.abs(ch.position.y-1.76)<.03&&Math.abs(ch.position.x)>.2){const side=Math.sign(ch.position.x),leg=legs.find(l=>l.side===side);if(leg)leg.armPivot=ch;}});
+ w.faceEyes=rig.children.filter(ch=>ch.isGroup&&Math.abs(ch.position.y-2.275)<.03&&Math.abs(ch.position.x)>.09).sort((a,b)=>a.position.x-b.position.x);
+ w.blinkState={nextBlink:performance.now()+Math.random()*2500,blinkStart:0};
+});
+
 player.position.set(0,0,3);
 if(physicsWorld){
  playerBody=new CANNON.Body({mass:1,material:physicsMaterials.player,linearDamping:.015,angularDamping:1,fixedRotation:true});
