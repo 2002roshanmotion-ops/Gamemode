@@ -1144,7 +1144,7 @@ function updateCrossingSignals(now){
 for(let i=0;i<6;i++){
  const car=makeCityCar(trafficColors[i][0],trafficColors[i][1]);
  car.scale.setScalar(1.08);scene.add(car);
- cityTraffic.push({group:car,kind:'loop',progress:i/6,lane:1.65,cruise:7.2+Math.random()*3.2,speedNow:0,direction:1});
+ cityTraffic.push({group:car,kind:'loop',progress:i/6,lane:-1.65,cruise:7.2+Math.random()*3.2,speedNow:0,direction:1});
 }
 // Cars on the tunnel boulevard use opposite lanes and smoothly turn around at the open ends.
 for(let i=0;i<2;i++){
@@ -1238,7 +1238,7 @@ function updateCityTraffic(dt,now){
     if(item.turnExit==='straight'){
      item.kind='straight';item.direction=item.turnDirection;item.lane=item.turnLane;item.progress=item.turnProgress;
     }else{
-     item.kind='loop';item.progress=item.turnProgress;item.lane=1.65;
+     item.kind='loop';item.progress=item.turnProgress;item.lane=-1.65;
      // Begin the one-lap cooldown after the merge onto the perimeter is complete.
      item.centerLapRemaining=trafficLoopLength;
     }
@@ -1254,7 +1254,7 @@ function updateCityTraffic(dt,now){
     // corner turn instead of a long sweeping loop.
     bestProgress=(bestProgress+7/trafficLoopLength)%1;
     const loopPoint=trafficLoop.getPointAt(bestProgress),loopTangent=trafficLoop.getTangentAt(bestProgress);
-    const end=new THREE.Vector3(loopPoint.x-loopTangent.z*1.65,.025,loopPoint.z+loopTangent.x*1.65);
+    const end=new THREE.Vector3(loopPoint.x-loopTangent.z*-1.65,.025,loopPoint.z+loopTangent.x*-1.65);
     const start=car.position.clone(),startTangent=new THREE.Vector3(0,0,item.direction>0?-1:1).normalize();
     const endTangent=loopTangent.clone().normalize();
     // Short smooth connector that keeps the car facing forward.
