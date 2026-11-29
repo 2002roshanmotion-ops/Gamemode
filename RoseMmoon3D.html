@@ -560,6 +560,27 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
 // Expanded luxury shopping district: detailed streets, lighting and architecture
 
 // The centre connector road is removed; keep the rounded perimeter boulevard only.
+// Straight centre road: match the perimeter boulevard asphalt, width and surface level.
+{
+ const roadW=9.5;
+ const tunnelRoadStart=(tunnelZone.front+tunnelZone.back)/2;
+ const ringCenterZ=-30+56;
+ const roadEndZ=ringCenterZ+roadW/2;
+ const roadLength=roadEndZ-tunnelRoadStart;
+ const roadMidZ=(roadEndZ+tunnelRoadStart)/2;
+ const centreRoad=new THREE.Mesh(new THREE.PlaneGeometry(roadW,roadLength),roadMat);
+ centreRoad.rotation.x=-Math.PI/2;
+ centreRoad.position.set(0,.027,roadMidZ);
+ centreRoad.receiveShadow=true;
+ scene.add(centreRoad);
+ // Broken white centre marking, aligned with the road and stopped before the junction.
+ for(let z=tunnelRoadStart+5;z<ringCenterZ-5;z+=8){
+  const dash=new THREE.Mesh(new THREE.PlaneGeometry(.12,3.2),roadLine);
+  dash.rotation.x=-Math.PI/2;
+  dash.position.set(0,.046,z);
+  scene.add(dash);
+ }
+}
 // Rounded perimeter boulevard with smooth quarter-circle corners.
 {
  const ringX=56,ringZ=-30,ringHalfZ=56,ringHalfX=56,roadW=9.5; const roundedRect=(halfW,halfD,radius)=>{
@@ -590,7 +611,8 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
  }
  for(let x=-ringHalfX+13;x<ringHalfX-10;x+=8){
   block(3.2,.018,.12,roadLine,x,.105,ringZ-ringHalfZ);
-  block(3.2,.018,.12,roadLine,x,.105,ringZ+ringHalfZ);
+  // Leave the centre-road opening clear so the markings do not cross the junction.
+  if(Math.abs(x)>roadW/2+2.2)block(3.2,.018,.12,roadLine,x,.105,ringZ+ringHalfZ);
  }
 }
 // Keep a single straight central boulevard; remove both cross streets and their sidewalks.
