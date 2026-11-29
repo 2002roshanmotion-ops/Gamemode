@@ -1015,7 +1015,7 @@ cityCats.forEach((cat,i)=>{
  cat.g.rotation.x+=((ai.mode==='escape'?Math.sin(now*.018+cat.phase)*.12:0)-cat.g.rotation.x)*Math.min(1,dt*4);
  cat.legs.forEach(leg=>{
   const front=leg.frontBack===1;
-  const pawLift=(ai.mode==='groom'||ai.mode==='play'||ai.mode==='roll')&&front&&leg.side===((Math.sin(now*.003+cat.phase)>0)?-1:1);
+  const pawLift=(ai.mode==='groom'||ai.mode==='wash'||ai.mode==='play'||ai.mode==='roll'||ai.mode==='toy')&&front&&leg.side===((Math.sin(now*.003+cat.phase)>0)?-1:1);
   const legSwing=moving?walk*(leg.side===leg.frontBack?1:-1):ai.mode==='play'?Math.sin(now*.017+cat.phase+leg.side)*.4:0;
   leg.pivot.rotation.x=pawLift?-.95:legSwing;
   leg.pivot.rotation.z=ai.mode==='play'?leg.side*.15:0;
