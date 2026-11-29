@@ -478,12 +478,12 @@ const tunnelZone={front:-58,back:-86.4,halfW:5.2};   // used by the tunnel and b
 // Small ornamental garden props replaced by natural perimeter scenery.
 // Expanded luxury shopping district: detailed streets, lighting and architecture
 
-block(5,.12,54,roadMat,0,.02,-30);
-block(2.4,.16,54,sidewalkMat,-3.7,.1,-30);block(2.4,.16,54,sidewalkMat,3.7,.1,-30);
+block(5,.12,108,roadMat,0,.02,-49);
+block(2.4,.16,108,sidewalkMat,-3.7,.1,-49);block(2.4,.16,108,sidewalkMat,3.7,.1,-49);
 // Keep a single straight central boulevard; remove both cross streets and their sidewalks.
 // Road markings removed for a clean, uninterrupted road surface.
 function streetLamp(x,z){let pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.11,4.7,10),gold);pole.position.set(x,2.35,z);scene.add(pole);let side=x<0?1:-1;block(.9,.09,.12,gold,x+side*.35,4.55,z);let shade=new THREE.Mesh(new THREE.SphereGeometry(.3,14,10),M(0xffe6ad,.25,.1));shade.scale.set(1,.55,1);shade.position.set(x+side*.75,4.42,z);scene.add(shade);let light=new THREE.PointLight(0xffd6ec,1.5,8);light.position.copy(shade.position);scene.add(light)}
-for(let z=-54;z<0;z+=18){streetLamp(-4.9,z);streetLamp(4.9,z)}
+for(let z=-100;z<0;z+=18){streetLamp(-4.9,z);streetLamp(4.9,z)}
 // ---- Boulevard, shop and gate detail: trees, planters, benches, flower beds, gate garland and lanterns ----
 {
  const woodMat=M(0x8a5e3c,.75),planterMat=M(0xf7e8f0,.7),benchMat=M(0xd9a34e,.4,.5),lanternMat=new THREE.MeshStandardMaterial({color:0xffe1f1,emissive:0xff9fd0,emissiveIntensity:1.1,roughness:.3});
