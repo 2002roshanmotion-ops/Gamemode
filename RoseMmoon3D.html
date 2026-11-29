@@ -1155,6 +1155,9 @@ function updateCityTraffic(dt,now){
   if(item.kind==='loop'){
    p=trafficLoop.getPointAt(item.progress);tangent=trafficLoop.getTangentAt(item.progress);
    forwardX=tangent.x;forwardZ=tangent.z;
+  }else if(item.kind==='turn'){
+   const turnT=Math.min(1,item.turnT||0),turnTangent=item.turnCurve.getTangentAt(turnT);
+   forwardX=turnTangent.x;forwardZ=turnTangent.z;
   }else{
    forwardX=0;forwardZ=item.direction>0?-1:1;
   }
@@ -1190,17 +1193,32 @@ function updateCityTraffic(dt,now){
   if(item.kind==='loop'){
    item.progress=(item.progress+(item.speedNow/trafficLoopLength)*dt)%1;
    p=trafficLoop.getPointAt(item.progress);tangent=trafficLoop.getTangentAt(item.progress);
-   // Cars may branch from either centre-road junction onto the tunnel boulevard.
+   // Enter the middle boulevard with a real curved connector, not a sideways snap.
    const junction=Math.abs(p.x)<1.8&&(Math.abs(p.z-26)<2.8||Math.abs(p.z+86)<2.8);
    if(junction&&item.speedNow>1&&Math.random()<dt*1.8){
-    const atFront=p.z>0;
-    item.kind='straight';item.direction=atFront?1:-1;
-    item.progress=THREE.MathUtils.clamp((31-p.z)/122,0,1);
-    item.lane=item.direction>0?1.75:-1.75;
-    car.position.set(item.lane,.025,p.z);targetYaw=item.direction>0?Math.PI:0;
+    const atFront=p.z>0,direction=atFront?1:-1,lane=direction>0?1.75:-1.75;
+    const start=car.position.clone(),startTangent=tangent.clone().normalize();
+    const end=new THREE.Vector3(lane,.025,p.z+(direction>0?-9:9));
+    const endTangent=new THREE.Vector3(0,0,direction>0?-1:1);
+    item.kind='turn';item.turnCurve=new THREE.CubicBezierCurve3(start,start.clone().addScaledVector(startTangent,3.8),end.clone().addScaledVector(endTangent,-3.8),end);
+    item.turnT=0;item.turnExit='straight';item.turnDirection=direction;item.turnLane=lane;
+    item.turnProgress=THREE.MathUtils.clamp((31-end.z)/122,0,1);
    }else{
     car.position.x=p.x-tangent.z*item.lane;car.position.z=p.z+tangent.x*item.lane;
     targetYaw=Math.atan2(tangent.x,tangent.z);
+   }
+  }else if(item.kind==='turn'){
+   const curveLength=Math.max(.001,item.turnCurve.getLength());
+   item.turnT=Math.min(1,(item.turnT||0)+(item.speedNow/curveLength)*dt);
+   const point=item.turnCurve.getPointAt(item.turnT),direction=item.turnCurve.getTangentAt(item.turnT);
+   car.position.copy(point);targetYaw=Math.atan2(direction.x,direction.z);
+   if(item.turnT>=1){
+    if(item.turnExit==='straight'){
+     item.kind='straight';item.direction=item.turnDirection;item.lane=item.turnLane;item.progress=item.turnProgress;
+    }else{
+     item.kind='loop';item.progress=item.turnProgress;item.lane=-1.65;
+    }
+    item.turnCurve=null;item.turnT=0;
    }
   }else{
    item.progress+=(item.speedNow/122)*dt*item.direction;
@@ -1208,10 +1226,12 @@ function updateCityTraffic(dt,now){
     const atFront=item.progress<0,endpoint=new THREE.Vector3(0,0,atFront?26:-86);
     let best=Infinity,bestProgress=0;
     for(let k=0;k<240;k++){const q=k/240,d=trafficLoop.getPointAt(q).distanceTo(endpoint);if(d<best){best=d;bestProgress=q;}}
-    item.kind='loop';item.progress=bestProgress;item.lane=-1.65;
-    p=trafficLoop.getPointAt(item.progress);tangent=trafficLoop.getTangentAt(item.progress);
-    car.position.x=p.x-tangent.z*item.lane;car.position.z=p.z+tangent.x*item.lane;
-    targetYaw=Math.atan2(tangent.x,tangent.z);
+    const loopPoint=trafficLoop.getPointAt(bestProgress),loopTangent=trafficLoop.getTangentAt(bestProgress);
+    const end=new THREE.Vector3(loopPoint.x-loopTangent.z*-1.65,.025,loopPoint.z+loopTangent.x*-1.65);
+    const start=car.position.clone(),startTangent=new THREE.Vector3(0,0,item.direction>0?-1:1);
+    const endTangent=loopTangent.clone().normalize();
+    item.kind='turn';item.turnCurve=new THREE.CubicBezierCurve3(start,start.clone().addScaledVector(startTangent,3.8),end.clone().addScaledVector(endTangent,-3.8),end);
+    item.turnT=0;item.turnExit='loop';item.turnProgress=bestProgress;
    }else{
     car.position.x=item.lane;car.position.z=31-item.progress*122;
     targetYaw=item.direction>0?Math.PI:0;
