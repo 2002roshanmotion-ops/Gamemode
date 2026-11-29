@@ -435,11 +435,8 @@ for(let z=-54;z<0;z+=18){streetLamp(-4.9,z);streetLamp(4.9,z)}
 {
  const woodMat=M(0x8a5e3c,.75),planterMat=M(0xf7e8f0,.7),benchMat=M(0xd9a34e,.4,.5),lanternMat=new THREE.MeshStandardMaterial({color:0xffe1f1,emissive:0xff9fd0,emissiveIntensity:1.1,roughness:.3});
  // Removed trees and benches in front of both shops to keep entrances clear.
- // Flower planters along the shop fronts.
- for(const [sz,sxC] of [[-21.2,11],[-21.2,-11]]){
-  block(12,.5,.7,planterMat,sxC,.25,sz);
-  for(const dx of [-4.5,-2.25,0,2.25,4.5])flowerPatch(sxC+dx,sz,4,.45,.5);
- }
+ // Shop-front strip planters and decorative flowers removed; keep the original pink ground clear.
+ 
  // Flower beds at the foot of the gate pillars, plus a pink garland under the gate beam and lanterns on top.
  for(const sx of [-1,1])flowerPatch(sx*6.4,-48.4,7,.7,.12);
  const garlandMat=M(0xffffff,.8);
