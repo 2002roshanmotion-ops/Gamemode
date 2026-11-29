@@ -1089,12 +1089,21 @@ function makeCityCar(color,accentColor){
  return car;
 }
 const trafficColors=[[0xe84f91,0xffd4e7],[0xeee8f0,0xd9a34e],[0x8266b4,0xf3d5ff],[0x4f9ca5,0xd8f7f1],[0xd9a34e,0xfff0c2],[0x454653,0xe9d8e8]];
-const loopPathPoints=[
- [-47,0,26],[-40,0,26],[40,0,26],[47,0,26],[53.36,0,23.36],[56,0,17],
- [56,0,10],[56,0,-70],[56,0,-77],[53.36,0,-83.36],[47,0,-86],[40,0,-86],
- [-40,0,-86],[-47,0,-86],[-53.36,0,-83.36],[-56,0,-77],[-56,0,-70],
- [-56,0,10],[-56,0,17],[-53.36,0,23.36]
-].map(p=>new THREE.Vector3(...p));
+// Sample the exact rounded-rectangle road centreline. Its 8.4-unit corner
+// radius is midway between the asphalt inner/outer radii, so cars follow the
+// same smooth perimeter curves as the road instead of approximating corners.
+const loopPathPoints=[];
+const roadPathRadius=8.4,roadPathX=47.6,roadPathTop=17.6,roadPathBottom=-77.6;
+const addRoadPathPoint=(x,z)=>loopPathPoints.push(new THREE.Vector3(x,0,z));
+addRoadPathPoint(-roadPathX,26);
+addRoadPathPoint(roadPathX,26);
+for(let j=1;j<=12;j++){const a=Math.PI/2-j*(Math.PI/2/12);addRoadPathPoint(roadPathX+roadPathRadius*Math.cos(a),roadPathTop+roadPathRadius*Math.sin(a));}
+addRoadPathPoint(56,roadPathBottom);
+for(let j=1;j<=12;j++){const a=-j*(Math.PI/2/12);addRoadPathPoint(roadPathX+roadPathRadius*Math.cos(a),roadPathBottom+roadPathRadius*Math.sin(a));}
+addRoadPathPoint(-roadPathX,-86);
+for(let j=1;j<=12;j++){const a=-Math.PI/2-j*(Math.PI/2/12);addRoadPathPoint(-roadPathX+roadPathRadius*Math.cos(a),roadPathBottom+roadPathRadius*Math.sin(a));}
+addRoadPathPoint(-56,roadPathTop);
+for(let j=1;j<=12;j++){const a=Math.PI-j*(Math.PI/2/12);addRoadPathPoint(-roadPathX+roadPathRadius*Math.cos(a),roadPathTop+roadPathRadius*Math.sin(a));}
 const trafficLoop=new THREE.CatmullRomCurve3(loopPathPoints,true,'centripetal');
 const trafficLoopLength=trafficLoop.getLength();
 // Two marked pedestrian crossings across the centre boulevard.
