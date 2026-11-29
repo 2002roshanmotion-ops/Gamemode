@@ -432,14 +432,19 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
  inst(new THREE.IcosahedronGeometry(1,0),M(0xffffff,.9),ivy);
  inst(new THREE.ConeGeometry(.06,.9,4),M(0xffffff,.9),strands);
 
- // Physics: floor under the tunnel and plaza, plus solid hill either side of the bore so you stay on the road.
- makeStaticCollider(0,-.2,-90,100,.4,60);
- const flankW=halfW+2-bw;
- for(const sx of [-1,1])makeStaticCollider(sx*(bw+flankW/2),15,hillZFront-hillLen/2+5,flankW,30,hillLen);
+ // Physics: keep the tunnel floor and side-hill collision aligned with the moved tunnel.
+ // The tunnel meshes move +5 on Z below, so the physics walls use that same offset.
+ const tunnelMoveZ=5;
+ makeStaticCollider(0,-.2,-90+tunnelMoveZ,100,.4,60);
+ // Leave a generous clear bore for the player capsule; side colliders begin beyond the arch.
+ const clearBoreHalfW=bw+.9;
+ const flankW=halfW+2-clearBoreHalfW;
+ for(const sx of [-1,1]){
+  makeStaticCollider(sx*(clearBoreHalfW+flankW/2),15,hillZFront-hillLen/2+5+tunnelMoveZ,flankW,30,hillLen);
+ }
  // Shift every tunnel-built scene object five units toward the entrance gate.
  // Keep the point lights in an explicit list so their world-space positions are shifted
  // exactly once alongside the tunnel meshes and instanced fixtures.
- const tunnelMoveZ=5;
  for(let i=tunnelSceneStart;i<scene.children.length;i++){
   const object=scene.children[i];
   if(!tunnelInteriorLights.includes(object))object.position.z+=tunnelMoveZ;
