@@ -1244,14 +1244,16 @@ function updateCityTraffic(dt,now){
    if(item.progress>1||item.progress<0){
     const atFront=item.progress<0,endpoint=new THREE.Vector3(0,0,atFront?26:-86);
     let best=Infinity,bestProgress=0;
-    for(let k=0;k<240;k++){const q=k/240,d=trafficLoop.getPointAt(q).distanceTo(endpoint);if(d<best){best=d;bestProgress=q;}}
+    for(let k=0;k<480;k++){const q=k/480,d=trafficLoop.getPointAt(q).distanceTo(endpoint);if(d<best){best=d;bestProgress=q;}}
+    // Merge a short distance ahead along the perimeter, making a direct
+    // corner turn instead of a long sweeping loop.
+    bestProgress=(bestProgress+7/trafficLoopLength)%1;
     const loopPoint=trafficLoop.getPointAt(bestProgress),loopTangent=trafficLoop.getTangentAt(bestProgress);
     const end=new THREE.Vector3(loopPoint.x-loopTangent.z*-1.65,.025,loopPoint.z+loopTangent.x*-1.65);
     const start=car.position.clone(),startTangent=new THREE.Vector3(0,0,item.direction>0?-1:1).normalize();
     const endTangent=loopTangent.clone().normalize();
-    // Join the perimeter in its forward travel direction with a broad,
-    // one-way sweep. Never point the car back down the centre boulevard.
-    const joinHandle=7.2;
+    // Short smooth connector that keeps the car facing forward.
+    const joinHandle=3.4;
     item.kind='turn';item.turnCurve=new THREE.CubicBezierCurve3(
      start,
      start.clone().addScaledVector(startTangent,joinHandle),
