@@ -1075,7 +1075,6 @@ function makeCityCar(color,accentColor){
    car.userData.wheels=(car.userData.wheels||[]).concat(wheel,hub);
    if(front)car.userData.steeringWheels=(car.userData.steeringWheels||[]).concat(steerPivot);
   }
-  }
   add(new THREE.BoxGeometry(.38,.18,.09),lampMat,side*.72,.82,2.27);
   const rear=add(new THREE.BoxGeometry(.38,.2,.1),tailMat,side*.72,.82,-2.27);brakeLights.push(rear);
   add(new THREE.BoxGeometry(.2,.16,.3),bodyMat,side*1.16,1.18,.68);
