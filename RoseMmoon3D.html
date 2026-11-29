@@ -403,7 +403,9 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
   ball(1.5,boulder,sx*7.2,.75,hillBack-.6,1.1,.7,.9);ball(.95,boulderLight,sx*9,.45,hillBack-1.4,1,.65,1);
  }
 
- // Tunnel dressing: wooden arch ribs, wall sconces, glowing ceiling fixtures and two soft pink lights.
+ // Tunnel dressing: wooden arch ribs, wall sconces and glowing ceiling fixtures.
+ // Keep the light material local to the tunnel after removing the exit's decorative lamps.
+ const bulbMat=new THREE.MeshStandardMaterial({color:0xffe1f1,emissive:0xff9fd0,emissiveIntensity:1.1,roughness:.3});
  const wood=M(0x5b4766,.7,.1),ribZ=[-64.5,-70.5,-76.5,-82];
  inst(new THREE.TorusGeometry(bw-.06,.15,6,18,Math.PI),wood,ribZ.map(z=>({x:0,y:bwall,z})));
  inst(new THREE.BoxGeometry(.3,bwall,.3),wood,ribZ.flatMap(z=>[-1,1].map(s=>({x:s*(bw-.06),y:bwall/2,z}))));
