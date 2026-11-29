@@ -176,6 +176,27 @@ if(CANNON){
 }
 const gold=M(0xd9a34e,.3,.65),glass=new THREE.MeshStandardMaterial({color:0xffd9ee,roughness:.18,transparent:true,opacity:.58}),pave=M(0xd987b2),pink=M(0xf2a8ce);
 block(220,.3,220,pave,0,-.2,-30); // Larger ground supports the distant landscape while preserving a broad road buffer.
+
+// Continuous outer boundary wall sized to the full 220 x 220 map.
+{
+ const boundaryWall=M(0xe8b2ce,.78),boundaryCap=M(0xd9a34e,.38,.45);
+ const edge=108.7,wallHeight=7.2,wallThickness=1.5,wallY=3.55,run=217.4;
+ // Four joined sides; the short ends meet the long sides without corner gaps.
+ block(wallThickness,wallHeight,220,boundaryWall,-edge,wallY,-30);
+ block(wallThickness,wallHeight,220,boundaryWall, edge,wallY,-30);
+ block(run,wallHeight,wallThickness,boundaryWall,0,wallY,-30-edge);
+ block(run,wallHeight,wallThickness,boundaryWall,0,wallY,-30+edge);
+ // Matching collision barriers keep the player inside the map boundary.
+ makeStaticCollider(-edge,wallY,-30,wallThickness,wallHeight,220);
+ makeStaticCollider( edge,wallY,-30,wallThickness,wallHeight,220);
+ makeStaticCollider(0,wallY,-30-edge,run,wallHeight,wallThickness);
+ makeStaticCollider(0,wallY,-30+edge,run,wallHeight,wallThickness);
+ // Slim gold caps finish the wall cleanly around the full perimeter.
+ block(wallThickness+.08,.16,220,boundaryCap,-edge,7.23,-30);
+ block(wallThickness+.08,.16,220,boundaryCap, edge,7.23,-30);
+ block(run,.16,wallThickness+.08,boundaryCap,0,7.23,-30-edge);
+ block(run,.16,wallThickness+.08,boundaryCap,0,7.23,-30+edge);
+}
 // Remove the pale carpet slab and decorative pavement tiles; leave the pink ground and walkways.
 
 // Decorative background props removed.
