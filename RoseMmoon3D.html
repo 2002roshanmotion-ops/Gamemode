@@ -329,7 +329,7 @@ const tunnelZone={front:-58,back:-86.4,halfW:5.2};   // used by the tunnel and b
   const bowl=new THREE.Mesh(new THREE.SphereGeometry(1,18,8,0,Math.PI*2,Math.PI/2,Math.PI/2),stoneW);bowl.material=stoneW.clone();bowl.material.side=THREE.DoubleSide;bowl.scale.set(1.1,.9,1.1);bowl.position.set(0,1.95,plazaZ);scene.add(bowl);
   const bowlWater=new THREE.Mesh(new THREE.CylinderGeometry(.95,.95,.03,20),water);bowlWater.position.set(0,1.78,plazaZ);scene.add(bowlWater);
   ball(.2,gold,0,2.45,plazaZ);
-  makeStaticCollider(0,.6,plazaZ,4.4,1.2,4.4);
+  // Fountain is decorative only; remove its oversized invisible blocking box.
   for(let k=0;k<8;k++){const a=k/8*Math.PI*2;plantShrub(Math.cos(a)*3.6,0,plazaZ+Math.sin(a)*3.6,.8);flowerPatch(Math.cos(a+.2)*3.7,plazaZ+Math.sin(a+.2)*3.7,3,.5,.2)}
  }
  flowerPatch(-9,hillZFront+2.4,7,1.1);flowerPatch(9,hillZFront+2.4,7,1.1);flowerPatch(-9,hillBack-2.4,7,1.1);flowerPatch(9,hillBack-2.4,7,1.1);
