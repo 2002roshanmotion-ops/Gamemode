@@ -874,46 +874,71 @@ if(physicsWorld&&playerBody){
  if(jumpVelocity!==0||player.position.y>0){jumpVelocity-=18*dt;player.position.y=Math.max(0,player.position.y+jumpVelocity*dt);if(player.position.y===0)jumpVelocity=0}
 }
 limbs.forEach(l=>{let swing=moving?Math.sin(gait)*(input.run?1.12:.95)*l.side:Math.sin(now*.0015)*.018*l.side;l.legPivot.rotation.x=swing;l.armPivot.rotation.x=moving?-swing*.95:Math.sin(now*.0015)*.012*l.side});playerRig.position.y=0;playerRig.rotation.z=moving?THREE.MathUtils.clamp(-x*.055,-.07,.07):0;let orbitRadius=cameraDistance,camTarget=new THREE.Vector3(player.position.x+Math.sin(cameraYaw)*Math.cos(cameraPitch)*orbitRadius,player.position.y+1.55+Math.sin(cameraPitch)*orbitRadius,player.position.z+Math.cos(cameraYaw)*Math.cos(cameraPitch)*orbitRadius);if(player.position.z<tunnelZone.front&&player.position.z>tunnelZone.back&&Math.abs(player.position.x)<tunnelZone.halfW&&camTarget.z<tunnelZone.front-.5){camTarget.x=THREE.MathUtils.clamp(camTarget.x,-4.2,4.2);camTarget.y=Math.min(camTarget.y,6.4)}const followSmooth=1-Math.exp(-12*dt);camera.position.lerp(camTarget,followSmooth);camera.lookAt(player.position.x,player.position.y+1.55,player.position.z);// Decorative scenery animation removed.
-// Cats gather, chase, tumble, hop, pause and look at one another with varied playful behavior.
+// Cats naturally wander, notice each other, wiggle, pounce-play, groom and relax.
 cityCats.forEach((cat,i)=>{
- const t=now*.00032+cat.phase;
- const centerX=-11,centerZ=-31; // Cats play together in front of the handmade shop, clear of the road.
- const radius=2.8+Math.sin(t*.65+i)*1.15;
- const angle=t+i*Math.PI*.5;
- const targetX=centerX+Math.cos(angle)*radius;
- const targetZ=Math.min(centerZ+Math.sin(angle)*radius,-27.5); // Hard boundary keeps cats outside the shop entrance.
- if(!cat.gathered){cat.g.position.x+=(targetX-cat.g.position.x)*Math.min(1,dt*.65);cat.g.position.z+=(targetZ-cat.g.position.z)*Math.min(1,dt*.65);if(Math.hypot(cat.g.position.x-centerX,cat.g.position.z-centerZ)<8)cat.gathered=true;}
- // They stay relaxed around walking; nearby running makes them scatter playfully.
+ const centerX=-11,centerZ=-31;
+ const minX=-20,maxX=-2,minZ=-39,maxZ=-27.6;
+ if(!cat.wanderTarget||!cat.wanderTimer){
+  cat.wanderTarget={x:cat.g.position.x,z:cat.g.position.z};cat.wanderTimer=1;
+ }
+ cat.wanderTimer-=dt;
+ if(cat.wanderTimer<=0&&!cat.interaction){
+  cat.wanderTarget={x:minX+Math.random()*(maxX-minX),z:minZ+Math.random()*(maxZ-minZ)};
+  cat.wanderTimer=2.5+Math.random()*4.5;
+ }
+ // Pair up when they approach: curious wiggle, then a playful pounce/chase.
+ let buddy=null,buddyGap=99;
+ cityCats.forEach((other,j)=>{if(j===i)return;const d=Math.hypot(other.g.position.x-cat.g.position.x,other.g.position.z-cat.g.position.z);if(d<buddyGap){buddy=other;buddyGap=d}});
+ if(buddy&&buddyGap<1.65&&!cat.interaction&&!cat.grooming){
+  cat.interaction='wiggle';cat.interactionTimer=.7+Math.random()*.6;cat.buddy=buddy;
+ }
+ if(cat.interaction){
+  cat.interactionTimer-=dt;
+  if(cat.interaction==='wiggle'&&cat.interactionTimer<=0){cat.interaction='pounce';cat.interactionTimer=.65+Math.random()*.65}
+  else if(cat.interaction==='pounce'&&cat.interactionTimer<=0){cat.interaction=null;cat.buddy=null;cat.wanderTimer=.5}
+ }
+ // Grooming is a calm idle activity, with paw reaching the muzzle and a tiny lick motion.
+ if(!cat.interaction&&!cat.grooming&&Math.random()<dt*.025){cat.grooming=true;cat.groomTimer=1.5+Math.random()*2.2}
+ if(cat.grooming){cat.groomTimer-=dt;if(cat.groomTimer<=0)cat.grooming=false}
  const playerGap=Math.hypot(cat.g.position.x-player.position.x,cat.g.position.z-player.position.z);
  const playerRunning=started&&!open&&input.run&&Math.hypot(input.x,input.y)>.12;
  const flee=playerRunning&&playerGap<8;
- if(!cat.playState){cat.playState='chase';cat.playTimer=2+Math.random()*3;cat.rollDir=Math.random()<.5?-1:1;}
- cat.playTimer-=dt;
- if(cat.playTimer<=0){const choices=['chase','hop','roll','sit','look'];cat.playState=choices[Math.floor(Math.random()*choices.length)];cat.playTimer=cat.playState==='roll'?1.6+Math.random()*1.5:cat.playState==='sit'||cat.playState==='look'?1+Math.random()*2:.7+Math.random()*2.1;cat.rollDir=Math.random()<.5?-1:1;}
- const isChase=cat.playState==='chase',isHop=cat.playState==='hop',isRoll=cat.playState==='roll',isSit=cat.playState==='sit',isLook=cat.playState==='look';
- const moveFactor=flee?5.2:isChase?2.7:isHop?3.1:isRoll?.65:isSit||isLook?.15:1;
- let moveTargetX=targetX,moveTargetZ=targetZ;
- if(flee){const awayX=cat.g.position.x-player.position.x,awayZ=cat.g.position.z-player.position.z,awayLen=Math.max(.01,Math.hypot(awayX,awayZ));moveTargetX=cat.g.position.x+awayX/awayLen*5;moveTargetZ=cat.g.position.z+awayZ/awayLen*5;}
- // Restrict all cat movement to the play area in front of the shop.
- moveTargetX=THREE.MathUtils.clamp(moveTargetX,-20,-2);
- moveTargetZ=THREE.MathUtils.clamp(moveTargetZ,-39,-27.6);
- cat.g.position.x+=(moveTargetX-cat.g.position.x)*Math.min(1,dt*moveFactor);
- cat.g.position.z+=(moveTargetZ-cat.g.position.z)*Math.min(1,dt*moveFactor);
- const dx=moveTargetX-cat.g.position.x,dz=moveTargetZ-cat.g.position.z;
- if(flee||isChase||isHop)cat.g.rotation.y+=(Math.atan2(dx,dz)-cat.g.rotation.y)*Math.min(1,dt*5);
- const hop=Math.pow(Math.max(0,Math.sin(now*.009+cat.phase)),2)*.22*(isHop?2.2:1);
- cat.g.position.y=hop+(flee?Math.abs(Math.sin(now*.02+cat.phase))*.11:isChase?Math.abs(Math.sin(now*.014+cat.phase))*.045:0); // Rolling sideways on the grass, with tucked paws and a playful head tilt.
- const rollProgress=isRoll?Math.sin((1-cat.playTimer/2.5)*Math.PI*2):0;
- const targetRoll=isRoll?rollProgress*cat.rollDir*1.65:0;
- cat.g.rotation.z+=(targetRoll-cat.g.rotation.z)*Math.min(1,dt*5);
- cat.g.rotation.x+=((isRoll?Math.sin(now*.006+cat.phase)*.38:0)-cat.g.rotation.x)*Math.min(1,dt*4);
- const legSwing=isChase?Math.sin(now*.015+cat.phase)*.65:isHop?Math.sin(now*.02+cat.phase)*.8:isRoll?Math.sin(now*.013+cat.phase)*.4:isSit?-.35:0;
- cat.legs.forEach(leg=>{leg.pivot.rotation.x=legSwing*(leg.side===leg.frontBack?1:-1);leg.pivot.rotation.z=isRoll?leg.side*.22:0;});
- cat.head.rotation.y=Math.sin(now*.003+cat.phase)*.24+(isLook?Math.sin(now*.007+cat.phase)*.45:0);
- cat.head.rotation.x=(isHop?-.16:isSit?.12:0)+Math.sin(now*.005+cat.phase)*.06;
- cat.tail.rotation.x=Math.sin(now*.006+cat.phase)*.22+(isRoll?.45:0);
- cat.tail.rotation.y=Math.sin(now*.004+cat.phase)*.38;
- cat.tail.rotation.z=Math.sin(now*.005+cat.phase)*.24+(isRoll?cat.rollDir*.5:0);
-});women.forEach(w=>{blinkCharacter(w.faceEyes,w.blinkState,now);if(w.pause>0){w.pause-=dt;w.lookPhase+=dt*2.2;w.g.rotation.y=w.lookBase+Math.sin(w.lookPhase)*.62;w.limbs.forEach(l=>{l.legPivot.rotation.x=Math.sin(w.lookPhase*.8)*.025*l.side;l.armPivot.rotation.x=Math.sin(w.lookPhase)*.035*l.side});w.body.position.y=Math.abs(Math.sin(w.lookPhase*1.4))*.018;return}w.phase+=dt*w.speed*7;w.g.position.z+=w.direction*w.speed*dt;if(w.g.position.z>w.originZ+w.range){w.g.position.z=w.originZ+w.range;w.direction=-1;w.pause=1.4+Math.random()*1.8;w.lookBase=Math.PI;w.lookPhase=0}else if(w.g.position.z<w.originZ-w.range){w.g.position.z=w.originZ-w.range;w.direction=1;w.pause=1.4+Math.random()*1.8;w.lookBase=0;w.lookPhase=0}w.g.rotation.y=w.direction>0?0:Math.PI;let swing=Math.sin(w.phase)*.72;w.limbs.forEach(l=>{l.legPivot.rotation.x=swing*l.side;l.armPivot.rotation.x=-swing*l.side*.9});w.body.position.y=Math.abs(Math.sin(w.phase*2))*.03});animateShopDoors(fashionDoors,Math.hypot(player.position.x-11,player.position.z+22.58)<6);animateShopDoors(handmadeDoors,Math.hypot(player.position.x+11,player.position.z+22.58)<6);let fashionDistance=Math.hypot(player.position.x-11,player.position.z+27),handmadeDistance=Math.hypot(player.position.x+11,player.position.z+27),nearFashion=fashionDistance<9,nearHandmade=handmadeDistance<9,near=nearFashion||nearHandmade;$('enter').classList.toggle('show',near);$('enter').textContent='ENTER SHOP';$('hint').textContent=nearFashion&&nearHandmade?'Choose a boutique':nearFashion?'RoseMmoon Fashion':nearHandmade?'Rosemoon Handmade':'Explore the city and find either RoseMmoon boutique'}renderer.render(scene,camera)}function finishCityLoading(){if(cityFinishQueued||!window.__roseCityReady)return;cityFinishQueued=true;if(window.__roseLoadProgress)window.__roseLoadProgress(100,'RoseMmoon City is ready!');$('loading').style.display='none';$('welcome').style.display='grid'}window.__roseCityReady=true;pendingLogoAssets=0;finishCityLoading();requestAnimationFrame(loop);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const q=savedSettings.quality||'medium';renderer.setPixelRatio(q==='low'?Math.min(devicePixelRatio,.85):q==='medium'?Math.min(devicePixelRatio,1.1):Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight)});
+ let target=cat.wanderTarget;
+ if(cat.interaction&&cat.buddy){target={x:cat.buddy.g.position.x,z:cat.buddy.g.position.z}}
+ if(flee){const awayX=cat.g.position.x-player.position.x,awayZ=cat.g.position.z-player.position.z,len=Math.max(.01,Math.hypot(awayX,awayZ));target={x:cat.g.position.x+awayX/len*5,z:cat.g.position.z+awayZ/len*5};cat.interaction=null;cat.grooming=false}
+ target={x:THREE.MathUtils.clamp(target.x,minX,maxX),z:THREE.MathUtils.clamp(target.z,minZ,maxZ)};
+ const state=cat.interaction|| (flee?'flee':cat.grooming?'groom':'wander');
+ const speed=state==='flee'?5.6:state==='pounce'?4.5:state==='wiggle'?0:state==='groom'?0:1.15;
+ cat.g.position.x+=(target.x-cat.g.position.x)*Math.min(1,dt*speed);
+ cat.g.position.z+=(target.z-cat.g.position.z)*Math.min(1,dt*speed);
+ const vx=target.x-cat.g.position.x,vz=target.z-cat.g.position.z;
+ if(state==='wander'||state==='flee'||state==='pounce'){
+  if(Math.hypot(vx,vz)>.08)cat.g.rotation.y+=(Math.atan2(vx,vz)-cat.g.rotation.y)*Math.min(1,dt*5);
+ }else if(state==='wiggle'&&cat.buddy){
+  const toward=Math.atan2(cat.buddy.g.position.x-cat.g.position.x,cat.buddy.g.position.z-cat.g.position.z);
+  cat.g.rotation.y+=(toward-cat.g.rotation.y)*Math.min(1,dt*5);
+ }
+ const wiggly=state==='wiggle'?Math.sin(now*.026+cat.phase)*.25:0;
+ const pounce=state==='pounce'?Math.pow(Math.max(0,Math.sin(now*.012+cat.phase)),2)*.3:0;
+ const hop=state==='flee'?Math.abs(Math.sin(now*.02+cat.phase))*.14:state==='pounce'?pounce:0;
+ cat.g.position.y=hop;
+ cat.g.rotation.z+=(wiggly+(state==='pounce'?Math.sin(now*.018+cat.phase)*.22:0)-cat.g.rotation.z)*Math.min(1,dt*7);
+ cat.g.rotation.x+=((state==='pounce'?Math.sin(now*.014+cat.phase)*.25:0)-cat.g.rotation.x)*Math.min(1,dt*5);
+ const gait=state==='flee'?Math.sin(now*.022+cat.phase)*.8:state==='wander'?Math.sin(now*.009+cat.phase)*.22:state==='pounce'?Math.sin(now*.02+cat.phase)*.9:0;
+ cat.legs.forEach(leg=>{
+  const isFront=leg.frontBack===1;
+  const groomingLift=cat.grooming&&isFront&&leg.side===((cat.phase%1)<.5?-1:1);
+  leg.pivot.rotation.x=groomingLift?-.95:gait*(leg.side===leg.frontBack?1:-1);
+  leg.pivot.rotation.z=state==='wiggle'?leg.side*.18:state==='pounce'?leg.side*.12:0;
+ });
+ cat.head.rotation.y=Math.sin(now*.003+cat.phase)*.18+(state==='wiggle'?Math.sin(now*.025+cat.phase)*.35:0);
+ cat.head.rotation.x=(cat.grooming?-.32:state==='pounce'?.18:0)+Math.sin(now*.004+cat.phase)*.045;
+ // Paw touches cheek during grooming; head dips and tongue-like tiny lick bob.
+ cat.head.rotation.z=cat.grooming?Math.sin(now*.018+cat.phase)*.12:0;
+ cat.tail.rotation.x=Math.sin(now*.006+cat.phase)*.25+(state==='pounce'?.4:0);
+ cat.tail.rotation.y=Math.sin(now*.004+cat.phase)*.4+(state==='wiggle'?Math.sin(now*.024+cat.phase)*.5:0);
+ cat.tail.rotation.z=Math.sin(now*.005+cat.phase)*.28+(state==='pounce'?Math.sin(now*.018+cat.phase)*.4:0);
+});
+women.forEach(w=>{blinkCharacter(w.faceEyes,w.blinkState,now);if(w.pause>0){w.pause-=dt;w.lookPhase+=dt*2.2;w.g.rotation.y=w.lookBase+Math.sin(w.lookPhase)*.62;w.limbs.forEach(l=>{l.legPivot.rotation.x=Math.sin(w.lookPhase*.8)*.025*l.side;l.armPivot.rotation.x=Math.sin(w.lookPhase)*.035*l.side});w.body.position.y=Math.abs(Math.sin(w.lookPhase*1.4))*.018;return}w.phase+=dt*w.speed*7;w.g.position.z+=w.direction*w.speed*dt;if(w.g.position.z>w.originZ+w.range){w.g.position.z=w.originZ+w.range;w.direction=-1;w.pause=1.4+Math.random()*1.8;w.lookBase=Math.PI;w.lookPhase=0}else if(w.g.position.z<w.originZ-w.range){w.g.position.z=w.originZ-w.range;w.direction=1;w.pause=1.4+Math.random()*1.8;w.lookBase=0;w.lookPhase=0}w.g.rotation.y=w.direction>0?0:Math.PI;let swing=Math.sin(w.phase)*.72;w.limbs.forEach(l=>{l.legPivot.rotation.x=swing*l.side;l.armPivot.rotation.x=-swing*l.side*.9});w.body.position.y=Math.abs(Math.sin(w.phase*2))*.03});animateShopDoors(fashionDoors,Math.hypot(player.position.x-11,player.position.z+22.58)<6);animateShopDoors(handmadeDoors,Math.hypot(player.position.x+11,player.position.z+22.58)<6);let fashionDistance=Math.hypot(player.position.x-11,player.position.z+27),handmadeDistance=Math.hypot(player.position.x+11,player.position.z+27),nearFashion=fashionDistance<9,nearHandmade=handmadeDistance<9,near=nearFashion||nearHandmade;$('enter').classList.toggle('show',near);$('enter').textContent='ENTER SHOP';$('hint').textContent=nearFashion&&nearHandmade?'Choose a boutique':nearFashion?'RoseMmoon Fashion':nearHandmade?'Rosemoon Handmade':'Explore the city and find either RoseMmoon boutique'}renderer.render(scene,camera)}function finishCityLoading(){if(cityFinishQueued||!window.__roseCityReady)return;cityFinishQueued=true;if(window.__roseLoadProgress)window.__roseLoadProgress(100,'RoseMmoon City is ready!');$('loading').style.display='none';$('welcome').style.display='grid'}window.__roseCityReady=true;pendingLogoAssets=0;finishCityLoading();requestAnimationFrame(loop);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const q=savedSettings.quality||'medium';renderer.setPixelRatio(q==='low'?Math.min(devicePixelRatio,.85):q==='medium'?Math.min(devicePixelRatio,1.1):Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight)});
 }catch(cityBootError){console.error('RoseMmoon City boot failed:',cityBootError);window.__roseLoadError('City setup failed: '+(cityBootError&&cityBootError.message?cityBootError.message:String(cityBootError)));const pct=document.getElementById('loadingPercent');if(pct)pct.textContent='ERROR';const bar=document.getElementById('loadingBar');if(bar)bar.style.width='100%';document.getElementById('loading').style.display='grid';}
 </script></body></html>
