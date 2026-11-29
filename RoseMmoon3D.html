@@ -559,32 +559,8 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
 // Small ornamental garden props replaced by natural perimeter scenery.
 // Expanded luxury shopping district: detailed streets, lighting and architecture
 
-// One continuous-width asphalt connector runs from the tunnel centre to the
-// centreline of the front side of the perimeter boulevard.
-{
- const roadW=9.5,ringCenterZ=-30+56;
- const tunnelRoadStart=(tunnelZone.front+tunnelZone.back)/2;
- // Finish at the far edge of the boulevard asphalt, not halfway through it.
- const roadEndZ=ringCenterZ+roadW/2;
- const roadLength=roadEndZ-tunnelRoadStart;
- const roadMidZ=(roadEndZ+tunnelRoadStart)/2;
- // Use a flat road plane at the same height as the loop, not a raised box.
- // Extend to the loop centreline so the two asphalt surfaces overlap cleanly.
- const connector=new THREE.Mesh(new THREE.PlaneGeometry(roadW,roadLength),roadMat);
- connector.rotation.x=-Math.PI/2;
- connector.position.set(0,.027,roadMidZ);
- connector.receiveShadow=true;
- scene.add(connector);
- // Match the boulevard's narrow broken centre markings; stop before the junction
- // so the front loop's own markings remain visually clear.
- for(let z=tunnelRoadStart+5;z<ringCenterZ-5;z+=8){
-  const dash=new THREE.Mesh(new THREE.PlaneGeometry(.12,3.2),roadLine);
-  dash.rotation.x=-Math.PI/2;
-  dash.position.set(0,.046,z);
-  scene.add(dash);
- }
-}
-// Rounded perimeter boulevard with smooth quarter-circle corners and a continuous centre-road connection.
+// The centre connector road is removed; keep the rounded perimeter boulevard only.
+// Rounded perimeter boulevard with smooth quarter-circle corners.
 {
  const ringX=56,ringZ=-30,ringHalfZ=56,ringHalfX=56,roadW=9.5; const roundedRect=(halfW,halfD,radius)=>{
   const sh=new THREE.Shape(),x=halfW,z=halfD,r=Math.min(radius,halfW,halfD);
@@ -614,9 +590,7 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
  }
  for(let x=-ringHalfX+13;x<ringHalfX-10;x+=8){
   block(3.2,.018,.12,roadLine,x,.105,ringZ-ringHalfZ);
-  // Leave the front-side dashed marking open where the tunnel road joins.
-  // This prevents a transverse stripe from continuing through the junction.
-  if(Math.abs(x)>roadW/2+2.2)block(3.2,.018,.12,roadLine,x,.105,ringZ+ringHalfZ);
+  block(3.2,.018,.12,roadLine,x,.105,ringZ+ringHalfZ);
  }
 }
 // Keep a single straight central boulevard; remove both cross streets and their sidewalks.
