@@ -581,7 +581,12 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
  // Matching pink paving borders along both sides, same material and 1.8-unit width
  // as the perimeter boulevard's paving bands.
  for(const side of [-1,1]){
-  const edgeBand=new THREE.Mesh(new THREE.PlaneGeometry(1.8,roadLength),sidewalkMat);
+  // Use the exact same world-aligned UV coordinates as ShapeGeometry on the perimeter paving ring.
+  const edgeGeo=new THREE.PlaneGeometry(1.8,roadLength);
+  const edgePos=edgeGeo.attributes.position,edgeUv=edgeGeo.attributes.uv;
+  for(let i=0;i<edgePos.count;i++)edgeUv.setXY(i,edgePos.getX(i),roadMidZ-edgePos.getY(i)-ringCenterZ);
+  edgeUv.needsUpdate=true;
+  const edgeBand=new THREE.Mesh(edgeGeo,sidewalkMat);
   edgeBand.rotation.x=-Math.PI/2;
   edgeBand.position.set(side*(roadW/2+0.9),.07,roadMidZ);
   edgeBand.receiveShadow=true;
