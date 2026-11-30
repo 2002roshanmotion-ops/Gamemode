@@ -1243,7 +1243,7 @@ function buildStoreParking(cx,side){
   car.scale.setScalar(.9);car.position.set(cx-lotW/2+.45+bayW*(slot+.55),.03,stallStart+stallDepth*.62);car.rotation.y=Math.PI;car.userData.parked=true;scene.add(car);
  });
 }
-buildStoreParking(30.3,1);buildStoreParking(-30.3,-1);
+// Store parking lots and their driveway additions removed by request.
 const trafficColors=[[0xe84f91,0xffd4e7],[0xeee8f0,0xd9a34e],[0x8266b4,0xf3d5ff],[0x4f9ca5,0xd8f7f1],[0xd9a34e,0xfff0c2],[0x454653,0xe9d8e8]]; // Six luxury paint/trim pairings.
 // Sample the exact rounded-rectangle road centreline. Its 8.4-unit corner
 // radius is midway between the asphalt inner/outer radii, so cars follow the
