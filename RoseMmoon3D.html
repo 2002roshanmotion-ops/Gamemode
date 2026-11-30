@@ -844,6 +844,17 @@ function addAnimeFace(parent,{x=0,y=0,z=0,scale=1,skinMat,hairMat,irisMat}={}){
  const nose=new THREE.Mesh(new THREE.SphereGeometry(.016*scale,12,10),skinMat);nose.position.set(x,y-.035*scale,z+.055*scale);nose.scale.set(.7,.75,.6);parent.add(nose);
 const noseTip=new THREE.Mesh(new THREE.SphereGeometry(.008*scale,8,6),new THREE.MeshBasicMaterial({color:0xffb39f}));noseTip.position.set(x,y-.045*scale,z+.062*scale);parent.add(noseTip);
 for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.042*scale,12,10),skinMat);ear.position.set(x+side*.19*scale,y-.015*scale,z-.005*scale);ear.scale.set(.65,1,.45);parent.add(ear);const inner=new THREE.Mesh(new THREE.SphereGeometry(.018*scale,10,8),blushMat);inner.position.set(x+side*.195*scale,y-.015*scale,z+.006*scale);inner.scale.set(.6,1,.4);parent.add(inner)}
+ // Fine facial finishing: cupid's-bow upper lip, soft lip highlight and nose bridge.
+ const cupidPts=[new THREE.Vector3(x-.038*scale,y-.105*scale,z+.045*scale),new THREE.Vector3(x-.018*scale,y-.099*scale,z+.05*scale),new THREE.Vector3(x,y-.106*scale,z+.052*scale),new THREE.Vector3(x+.018*scale,y-.099*scale,z+.05*scale),new THREE.Vector3(x+.038*scale,y-.105*scale,z+.045*scale)];
+ parent.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cupidPts),12,.0045*scale,5,false),lipMat));
+ const lipHighlight=new THREE.Mesh(new THREE.SphereGeometry(.006*scale,8,6),shine);lipHighlight.position.set(x-.009*scale,y-.11*scale,z+.055*scale);lipHighlight.scale.set(1.5,.5,.5);parent.add(lipHighlight);
+ const noseBridge=new THREE.Mesh(new THREE.SphereGeometry(.012*scale,10,8),skinMat);noseBridge.position.set(x,y-.018*scale,z+.048*scale);noseBridge.scale.set(.45,1.5,.45);parent.add(noseBridge);
+ // Outer lashes and extra catchlights make the eyes read clearly at normal gameplay distance.
+ for(const side of [-1,1]){
+  const wingPts=[new THREE.Vector3(x+side*.168*scale,y+.045*scale,z+.03*scale),new THREE.Vector3(x+side*.19*scale,y+.066*scale,z+.027*scale),new THREE.Vector3(x+side*.198*scale,y+.078*scale,z+.025*scale)];
+  parent.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wingPts),6,.0065*scale,5,false),ink));
+  const catchlight=new THREE.Mesh(new THREE.SphereGeometry(.009*scale,8,6),shine);catchlight.position.set(x+side*.105*scale,y+.052*scale,z+.048*scale);catchlight.scale.set(.65,1,.45);parent.add(catchlight);
+ }
  const mouthPts=[new THREE.Vector3(x-.04*scale,y-.105*scale,z+.043*scale),new THREE.Vector3(x,y-.116*scale,z+.05*scale),new THREE.Vector3(x+.04*scale,y-.105*scale,z+.043*scale)];
  parent.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(mouthPts),10,.006*scale,5,false),lipMat));
  const lowerLip=new THREE.Mesh(new THREE.SphereGeometry(.018*scale,10,8),lipMat);lowerLip.position.set(x,y-.118*scale,z+.048*scale);lowerLip.scale.set(1.5,.35,.45);parent.add(lowerLip);
