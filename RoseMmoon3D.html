@@ -1112,6 +1112,7 @@ const trafficLoopLength=trafficLoop.getLength();
 // Five signalized pedestrian crossings spaced along the centre boulevard.
 // Remove the old centre-road zebra crossings and relocate signals to two perimeter corners.
 const pedestrianCrossings=[];
+const perimeterTrafficCrossings=[{x:56,z:8,offset:0},{x:0,z:-86,offset:10}];
 function trafficPhase(crossing,now){const t=((now/1000+crossing.offset)%20+20)%20;return t<11?'green':t<14?'amber':'red';}
 function pedestrianWalkOpen(crossing,now){return trafficPhase(crossing,now)==='red';}
 const trafficSignalMaterials=[],pedestrianSignalMaterials=[];
@@ -1203,6 +1204,7 @@ function updateCityTraffic(dt,now){
   // Detect anything directly ahead in this car's lane: traffic, the player,
   // pedestrians and cats. Brake early and wait rather than driving through them.
   let crossingStopDistance=Infinity;
+  // Centre-boulevard cars stop at red/amber and yield whenever pedestrians occupy the crossing.
   if(item.kind==='straight'){
    for(const crossing of pedestrianCrossings){
     const phase=trafficPhase(crossing,now);
@@ -1211,9 +1213,19 @@ function updateCityTraffic(dt,now){
     );
     const toCrossing=(crossing.z-car.position.z)*forwardZ-6.2;
     const mustStop=phase==='red'||phase==='amber'||occupied;
-    // Both boulevard lanes obey the signal and hold before the zebra crossing.
     if(mustStop&&Math.abs(car.position.x)<5.2&&toCrossing>0&&toCrossing<34){
      crossingStopDistance=Math.min(crossingStopDistance,Math.max(0,toCrossing));
+    }
+   }
+  }
+  // Perimeter-loop traffic also obeys its signalized zebra crossings.
+  if(item.kind==='loop'){
+   for(const crossing of perimeterTrafficCrossings){
+    const phase=trafficPhase(crossing,now);
+    const dx=crossing.x-car.position.x,dz=crossing.z-car.position.z;
+    const ahead=dx*forwardX+dz*forwardZ,lateral=Math.abs(dx*forwardZ-dz*forwardX);
+    if((phase==='red'||phase==='amber')&&ahead>0&&ahead<30&&lateral<6.1){
+     crossingStopDistance=Math.min(crossingStopDistance,Math.max(0,ahead-5.8));
     }
    }
   }
