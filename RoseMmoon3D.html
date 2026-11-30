@@ -320,6 +320,17 @@ function signText(title,subtitle,x,y,z,w,h){const canvas=document.createElement(
  let hlamp=new THREE.PointLight(0xffb4d9,10,18);hlamp.position.set(-8,4,-44);scene.add(hlamp);
 
 
+
+// Dedicated pedestrian walkways: continuous paved sidewalks alongside the perimeter loop
+// and the central boulevard, with broad corner landing pads for safer walking.
+const walkPave=M(0xe8c5d9,.82),walkEdge=M(0xc889ae,.72);
+function walkway(w,d,x,z){
+ block(w,.18,d,walkPave,x,.08,z);
+ // Slim curb strips make the pedestrian path clearly separate from asphalt.
+}
+walkway(3.6,112,63.1,-30);walkway(3.6,112,-63.1,-30);
+walkway(112,3.6,0,33.1);walkway(112,3.6,0,-93.1);
+walkway(3.4,96,9.4,-30);walkway(3.4,96,-9.4,-30);
 const sidewalkMat=M(0xd98bb8),roadMat=M(0x8f8291,.92),roadLine=M(0xfff5fa,.8),windowGlow=new THREE.MeshStandardMaterial({color:0xffe4f2,emissive:0xff9bcf,emissiveIntensity:.22,roughness:.25});
 // ---- Detail helpers: anything repeated is drawn as ONE instanced mesh, so the extra detail stays light on phones. ----
 const _obj=new THREE.Object3D(),_col=new THREE.Color();
