@@ -1678,7 +1678,20 @@ if(physicsWorld&&playerBody){
  if(moving){let sp=input.run?12.5:5.8;player.position.x=THREE.MathUtils.clamp(player.position.x+moveX*sp*dt,-62,62);player.position.z=THREE.MathUtils.clamp(player.position.z+moveZ*sp*dt,-95,35)}
  if(jumpVelocity!==0||player.position.y>0){jumpVelocity-=18*dt;player.position.y=Math.max(0,player.position.y+jumpVelocity*dt);if(player.position.y===0)jumpVelocity=0}
 }
-limbs.forEach(l=>{let swing=moving?Math.sin(gait)*(input.run?1.12:.95)*l.side:Math.sin(now*.0015)*.018*l.side;l.legPivot.rotation.x=swing;l.armPivot.rotation.x=moving?-swing*.95:Math.sin(now*.0015)*.012*l.side});playerRig.position.y=0;playerRig.rotation.z=moving?THREE.MathUtils.clamp(-x*.055,-.07,.07):0;let orbitRadius=cameraDistance,focus=new THREE.Vector3(player.position.x,player.position.y+1.55,player.position.z),camTarget=new THREE.Vector3(player.position.x+Math.sin(cameraYaw)*Math.cos(cameraPitch)*orbitRadius,player.position.y+1.55+Math.sin(cameraPitch)*orbitRadius,player.position.z+Math.cos(cameraYaw)*Math.cos(cameraPitch)*orbitRadius);if(player.position.z<tunnelZone.front&&player.position.z>tunnelZone.back&&Math.abs(player.position.x)<tunnelZone.halfW&&camTarget.z<tunnelZone.front-.5){camTarget.x=THREE.MathUtils.clamp(camTarget.x,-4.2,4.2);camTarget.y=Math.min(camTarget.y,6.4)}const followSmooth=1-Math.exp(-14*dt);camera.position.lerp(camTarget,followSmooth);camera.lookAt(focus);// Decorative scenery animation removed.
+// Coordinated gait: opposite arm/leg swings, subtle step lift, hip sway and run lean.
+const gaitWave=Math.sin(gait),gaitLift=Math.max(0,Math.cos(gait));
+limbs.forEach(l=>{
+ const swing=moving?gaitWave*(input.run?1.02:.78)*l.side:Math.sin(now*.0015)*.012*l.side;
+ const lift=moving?gaitLift*(input.run?.045:.025):0;
+ l.legPivot.rotation.x=swing;
+ l.legPivot.rotation.z=moving?Math.sin(gait)*.035*l.side:Math.sin(now*.0012)*.004*l.side;
+ l.legPivot.position.y=.55+lift;
+ l.armPivot.rotation.x=moving?-swing*(input.run?1.05:.92):Math.sin(now*.0015)*.014*l.side;
+ l.armPivot.rotation.z=moving?Math.sin(gait*.5)*.045*l.side:Math.sin(now*.0014)*.01*l.side;
+});
+playerRig.position.y=moving?Math.abs(Math.sin(gait*2))*(input.run?.045:.026):Math.sin(now*.002)*.008;
+playerRig.rotation.z=moving?THREE.MathUtils.clamp(-x*.055,-.07,.07)+Math.sin(gait)*.018:Math.sin(now*.0014)*.006;
+playerRig.rotation.x=moving?(input.run?.035:.012):Math.sin(now*.0012)*.004;let orbitRadius=cameraDistance,focus=new THREE.Vector3(player.position.x,player.position.y+1.55,player.position.z),camTarget=new THREE.Vector3(player.position.x+Math.sin(cameraYaw)*Math.cos(cameraPitch)*orbitRadius,player.position.y+1.55+Math.sin(cameraPitch)*orbitRadius,player.position.z+Math.cos(cameraYaw)*Math.cos(cameraPitch)*orbitRadius);if(player.position.z<tunnelZone.front&&player.position.z>tunnelZone.back&&Math.abs(player.position.x)<tunnelZone.halfW&&camTarget.z<tunnelZone.front-.5){camTarget.x=THREE.MathUtils.clamp(camTarget.x,-4.2,4.2);camTarget.y=Math.min(camTarget.y,6.4)}const followSmooth=1-Math.exp(-14*dt);camera.position.lerp(camTarget,followSmooth);camera.lookAt(focus);// Decorative scenery animation removed.
 // Butterflies fly in individual loops, bank through turns, bob and flap both wings.
 catButterflies.forEach((b,j)=>{
  const t=now*b.speed+b.phase;
