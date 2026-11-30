@@ -219,13 +219,30 @@ function makeShopShell(cx,cy,cz,w,h,d,wallColor){
  block(w,h,.28,wall,cx,cy,back+.14);
  // Front wall has solid side sections and a continuous wall header above the doorway.
  const segW=(w-3.05)/2;
- block(segW,h,.28,wall,cx-w/2+segW/2,cy,front-.14);block(segW,h,.28,wall,cx+w/2-segW/2,cy,front-.14);
  const doorTop=2.25+4.65/2,headerH=(cy+h/2-doorTop);
+ // Modern floor-to-ceiling display glazing on both sides of the entrance.
+ const winW=Math.min(6.4,segW-1.5),winH=Math.min(6.8,h-3.2),winY=Math.min(cy+h/2-winH/2-1.1,cy+1.7),winBottom=winY-winH/2,winTop=winY+winH/2;
+ const frame=M(0xd9a34e,.24,.72),glass=new THREE.MeshPhysicalMaterial({color:0x9cc9d8,metalness:.18,roughness:.12,transparent:true,opacity:.48,transmission:.18,thickness:.08,side:THREE.DoubleSide});
+ for(const side of [-1,1]){
+  const sectionCenter=cx+side*(w/2-segW/2),sideW=(segW-winW)/2,lowerH=winBottom,upperH=cy+h/2-winTop;
+  if(sideW>.05){
+   for(const sign of [-1,1]){
+    const px=sectionCenter+sign*(winW/2+sideW/2);
+    block(sideW,h,.28,wall,px,cy,front-.14);makeStaticCollider(px,cy,front-.14,sideW,h,.28);
+   }
+  }
+  if(lowerH>.05){block(winW,lowerH,.28,wall,sectionCenter,lowerH/2,front-.14);makeStaticCollider(sectionCenter,lowerH/2,front-.14,winW,lowerH,.28);}
+  if(upperH>.05){block(winW,upperH,.28,wall,sectionCenter,winTop+upperH/2,front-.14);makeStaticCollider(sectionCenter,winTop+upperH/2,front-.14,winW,upperH,.28);}
+  const pane=new THREE.Mesh(new THREE.PlaneGeometry(winW-.18,winH-.18),glass);pane.position.set(sectionCenter,winY,front+.012);scene.add(pane);
+  for(const x of [sectionCenter-winW/2,sectionCenter+winW/2]){const bar=new THREE.Mesh(new THREE.BoxGeometry(.13,winH+.18,.16),frame);bar.position.set(x,winY,front+.075);scene.add(bar);}
+  for(const y of [winBottom,winTop]){const bar=new THREE.Mesh(new THREE.BoxGeometry(winW+.16,.13,.16),frame);bar.position.set(sectionCenter,y,front+.075);scene.add(bar);}
+  const mullion=new THREE.Mesh(new THREE.BoxGeometry(.075,winH-.12,.12),frame);mullion.position.set(sectionCenter,winY,front+.09);scene.add(mullion);
+  const crossbar=new THREE.Mesh(new THREE.BoxGeometry(winW-.12,.075,.12),frame);crossbar.position.set(sectionCenter,winY-.45,front+.09);scene.add(crossbar);
+ }
  block(3.05,headerH,.28,wall,cx,doorTop+headerH/2,front-.14);
- // Physical colliders match the wall geometry; the center doorway is intentionally clear.
- makeStaticCollider(cx-w/2+.14,cy,cz,.28,h,d);makeStaticCollider(cx+w/2-.14,cy,cz,.28,h,d);makeStaticCollider(cx,cy,back+.14,w,h,.28);
- makeStaticCollider(cx-w/2+segW/2,cy,front-.14,segW,h,.28);makeStaticCollider(cx+w/2-segW/2,cy,front-.14,segW,h,.28);
- // Front display windows removed; keep the solid wall sections and store shell intact.
+ // Physical colliders preserve the solid facade around the windows and doorway.
+ makeStaticCollider(cx-w/2+.14,cy,cz,.28,h,d);makeStaticCollider(cx+w/2-.14,cy,cz,.28,h,d);makeStaticCollider(cx,back+.14,cz,w,h,.28);
+ makeStaticCollider(cx,doorTop+headerH/2,front-.14,3.05,headerH,.28);
  // Interior floor, trim, and a ceiling/roof slab; shop remains open through its doorway.
  block(w-.45,.12,d-.45,floor,cx,.06,cz);makeStaticCollider(cx,.08,cz,w-.45,.16,d-.45);
  block(w+.3,.38,d+.3,roof,cx,cy+h/2+.19,cz);
