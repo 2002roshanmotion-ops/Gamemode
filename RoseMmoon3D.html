@@ -1093,6 +1093,7 @@ const cityTraffic=[];
 function makeCityCar(color,accentColor){
  const car=new THREE.Group(),bodyMat=M(color,.34,.18),trimMat=M(0x24232b,.42,.12),glassMat=new THREE.MeshStandardMaterial({color:0x9fd4e8,roughness:.16,metalness:.28,transparent:true,opacity:.76}),lampMat=new THREE.MeshStandardMaterial({color:0xfff0c2,emissive:0xffd88a,emissiveIntensity:1.5}),tailMat=new THREE.MeshStandardMaterial({color:0xff3158,emissive:0xff1738,emissiveIntensity:.65});
  const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;car.add(m);return m;};
+ // Materials declared before cabin detailing for shared use.
  // Distinct premium vehicle silhouettes: sedan, coupe, sports car, SUV, executive and hatchback.
  const style=Math.abs(Math.floor(accentColor%6));
  const specs=[
