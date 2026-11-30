@@ -706,8 +706,8 @@ const roadBuildStart=scene.children.length;
  // Rounded pink paving bands outside the road loop.
  const connectorHalfWidth=roadW/2+1.8;
  const storeDriveLocalZ=-3-ringZ;
- const outerBandOpenings=[{centerZ:ringHalfZ+roadW/2+0.9,halfWidth:connectorHalfWidth,halfDepth:1.05},{centerZ:-ringHalfZ-roadW/2-0.9,halfWidth:connectorHalfWidth,halfDepth:1.05},{centerX:ringHalfX,centerZ:storeDriveLocalZ,halfWidth:5.8,halfDepth:5.2},{centerX:-ringHalfX,centerZ:storeDriveLocalZ,halfWidth:5.8,halfDepth:5.2}];
- const innerBandOpenings=[{centerZ:ringHalfZ-roadW/2-0.9,halfWidth:connectorHalfWidth,halfDepth:1.05},{centerZ:-ringHalfZ+roadW/2+0.9,halfWidth:connectorHalfWidth,halfDepth:1.05},{centerX:ringHalfX-roadW/2,centerZ:storeDriveLocalZ,halfWidth:5.8,halfDepth:5.2},{centerX:-ringHalfX+roadW/2,centerZ:storeDriveLocalZ,halfWidth:5.8,halfDepth:5.2}];
+ const outerBandOpenings=[{centerZ:ringHalfZ+roadW/2+0.9,halfWidth:connectorHalfWidth,halfDepth:1.05},{centerZ:-ringHalfZ-roadW/2-0.9,halfWidth:connectorHalfWidth,halfDepth:1.05},{centerX:ringHalfX+roadW/2+0.9,centerZ:storeDriveLocalZ,halfWidth:3.2,halfDepth:5.2},{centerX:-ringHalfX-roadW/2-0.9,centerZ:storeDriveLocalZ,halfWidth:3.2,halfDepth:5.2}];
+ const innerBandOpenings=[{centerZ:ringHalfZ-roadW/2-0.9,halfWidth:connectorHalfWidth,halfDepth:1.05},{centerZ:-ringHalfZ+roadW/2+0.9,halfWidth:connectorHalfWidth,halfDepth:1.05},{centerX:ringHalfX-roadW/2-0.9,centerZ:storeDriveLocalZ,halfWidth:2.2,halfDepth:5.2},{centerX:-ringHalfX+roadW/2+0.9,centerZ:storeDriveLocalZ,halfWidth:2.2,halfDepth:5.2}];
  makeRoadRing(ringHalfX+roadW/2+1.8,ringHalfZ+roadW/2+1.8,13,ringHalfX+roadW/2,ringHalfZ+roadW/2,11,sidewalkMat,.07,outerBandOpenings);
  makeRoadRing(ringHalfX-roadW/2,ringHalfZ-roadW/2,5.8,ringHalfX-roadW/2-1.8,ringHalfZ-roadW/2-1.8,4,sidewalkMat,.07,innerBandOpenings);
  // Dashed markings on straight sections; stop before the curved corners.
