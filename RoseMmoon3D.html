@@ -877,7 +877,15 @@ let limbs=[];for(let side of [-1,1]){
  let thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.22,4,8),skin);thigh.position.y=-.17;legPivot.add(thigh);
  let knee=new THREE.Mesh(new THREE.SphereGeometry(.073,10,8),skin);knee.position.y=-.34;legPivot.add(knee);
  let calf=new THREE.Mesh(new THREE.CapsuleGeometry(.06,.23,4,8),skin);calf.position.y=-.49;legPivot.add(calf);
- let shoe=new THREE.Mesh(new THREE.SphereGeometry(.105,12,8),M(0x9d315f,.35,.1));shoe.position.set(0,-.69,.055);shoe.scale.set(.9,.48,1.45);legPivot.add(shoe);
+ // Layered low-profile fashion sneaker: shaped upper, rounded toe, sole, heel and instep strap.
+ let shoeMat=M(0x9d315f,.32,.12),soleMat=M(0x47263a,.5,.05),accentMat=M(0xf4b7d5,.28,.12);
+ let shoe=new THREE.Mesh(new THREE.SphereGeometry(.09,16,12),shoeMat);shoe.position.set(0,-.69,.045);shoe.scale.set(.92,.58,1.45);legPivot.add(shoe);
+ let toeCap=new THREE.Mesh(new THREE.SphereGeometry(.064,14,10),shoeMat);toeCap.position.set(0,-.704,.13);toeCap.scale.set(.95,.56,1.15);legPivot.add(toeCap);
+ let sole=new THREE.Mesh(new THREE.BoxGeometry(.105,.025,.23),soleMat);sole.position.set(0,-.735,.065);sole.scale.set(1,1,1);legPivot.add(sole);
+ let heel=new THREE.Mesh(new THREE.BoxGeometry(.07,.03,.055),soleMat);heel.position.set(0,-.733,-.065);legPivot.add(heel);
+ let instep=new THREE.Mesh(new THREE.BoxGeometry(.075,.014,.08),accentMat);instep.position.set(0,-.66,.035);instep.rotation.x=-.16;legPivot.add(instep);
+ let ankleBand=new THREE.Mesh(new THREE.TorusGeometry(.057,.009,7,18),accentMat);ankleBand.position.set(0,-.59,0);ankleBand.rotation.x=Math.PI/2;legPivot.add(ankleBand);
+ let tongue=new THREE.Mesh(new THREE.BoxGeometry(.04,.075,.012),accentMat);tongue.position.set(0,-.625,.06);legPivot.add(tongue);
  let armPivot=new THREE.Group();armPivot.position.set(side*.28,1.42,0);g.add(armPivot);
  let sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.19,4,8),dress);sleeve.position.y=-.13;armPivot.add(sleeve);
  let upperArm=new THREE.Mesh(new THREE.CapsuleGeometry(.055,.18,4,8),skin);upperArm.position.y=-.31;armPivot.add(upperArm);
