@@ -1103,8 +1103,35 @@ function makeCityCar(color,accentColor){
   {body:[2.2,.64,4.8],cab:[1.86,.76,2.65],cabY:1.44,roof:4},
   {body:[2.12,.58,4.1],cab:[1.78,.68,1.95],cabY:1.36,roof:5}
  ][style];
- add(new THREE.BoxGeometry(...specs.body),bodyMat,0,.76,0);
- add(new THREE.BoxGeometry(...specs.cab),glassMat,0,specs.cabY,-.12);
+ const chassis=add(new THREE.BoxGeometry(...specs.body),bodyMat,0,.76,0);
+ const cabin=add(new THREE.BoxGeometry(...specs.cab),glassMat,0,specs.cabY,-.12);
+ // Photorealistic cabin details: separate windscreen panes, side glazing, pillars and interior.
+ const windowGlass=new THREE.MeshPhysicalMaterial({color:0x9fc8dc,roughness:.12,metalness:.08,transparent:true,opacity:.58,clearcoat:1,clearcoatRoughness:.08});
+ const interiorMat=M(0x171a20,.82),seatMat=M(0x34343c,.76),dashboardMat=M(0x20232a,.58);
+ const cabW=specs.cab[0],cabH=specs.cab[1],cabL=specs.cab[2],cabBase=specs.cabY-cabH*.5;
+ // Front and rear slanted glass.
+ const windFront=add(new THREE.PlaneGeometry(cabW*.88,cabH*.72),windowGlass,0,specs.cabY+.02,-.12+cabL*.48);
+ windFront.rotation.x=-.34;
+ const windRear=add(new THREE.PlaneGeometry(cabW*.82,cabH*.68),windowGlass,0,specs.cabY+.01,-.12-cabL*.48);
+ windRear.rotation.x=.38;
+ // Side windows with separate door glass and dark B-pillars.
+ for(const side of [-1,1]){
+  const sidePane=add(new THREE.PlaneGeometry(cabL*.76,cabH*.66),windowGlass,side*(cabW*.51),specs.cabY,-.12);
+  sidePane.rotation.y=side*Math.PI/2;
+  add(new THREE.BoxGeometry(.075,cabH*.78,.075),trimMat,side*(cabW*.5),specs.cabY,-.12);
+  add(new THREE.BoxGeometry(.045,cabH*.68,.055),chromeMat,side*(cabW*.51),specs.cabY,-.12-cabL*.22);
+ }
+ // Cabin floor, sculpted seats, headrests, dashboard and steering wheel.
+ add(new THREE.BoxGeometry(cabW*.8,.11,cabL*.78),interiorMat,0,cabBase+.06,-.12);
+ for(const side of [-1,1]){
+  add(new THREE.BoxGeometry(.58,.48,.5),seatMat,side*.42,cabBase+.36,.22);
+  add(new THREE.BoxGeometry(.55,.42,.16),seatMat,side*.42,cabBase+.72,.02);
+  add(new THREE.BoxGeometry(.28,.22,.18),seatMat,side*.42,cabBase+.91,-.02);
+ }
+ add(new THREE.BoxGeometry(cabW*.82,.15,.28),dashboardMat,0,cabBase+.58,cabL*.34);
+ const steering=new THREE.Mesh(new THREE.TorusGeometry(.16,.025,8,20),trimMat);steering.position.set(-.42,cabBase+.62,cabL*.34);steering.rotation.x=.35;car.add(steering);
+ add(new THREE.BoxGeometry(.32,.08,.2),blackGloss,0,cabBase+.62,cabL*.34-.12);
+ //
  add(new THREE.BoxGeometry(2.02,.14,1.35),bodyMat,0,1.12,-1.12);
  add(new THREE.BoxGeometry(2.02,.14,1.25),bodyMat,0,1.12,1.25);
  if(style===2){add(new THREE.BoxGeometry(1.45,.12,.34),trimMat,0,1.42,-1.65);add(new THREE.BoxGeometry(1.9,.12,.32),bodyMat,0,.6,1.9);}
@@ -1117,7 +1144,8 @@ function makeCityCar(color,accentColor){
  for(const side of [-1,1]){
   for(const z of [-1.48,1.48]){
    const front=z>0,steerPivot=new THREE.Group();steerPivot.position.set(side*1.08,.46,z);car.add(steerPivot);
-   const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.44,.44,.25,20),trimMat);wheel.rotation.z=Math.PI/2;wheel.castShadow=true;steerPivot.add(wheel);
+   const tireMat=M(0x17191c,.92,0),wheel=new THREE.Mesh(new THREE.CylinderGeometry(.44,.44,.25,28),tireMat);wheel.rotation.z=Math.PI/2;wheel.castShadow=true;steerPivot.add(wheel);
+   const tireSide=new THREE.Mesh(new THREE.TorusGeometry(.355,.035,8,28),M(0x282a2d,.9));tireSide.rotation.y=Math.PI/2;tireSide.position.x=side*.13;steerPivot.add(tireSide);
    const hub=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.265,16),M(accentColor,.28,.65));hub.rotation.z=Math.PI/2;steerPivot.add(hub);
    car.userData.wheels=(car.userData.wheels||[]).concat(wheel,hub);
    if(front)car.userData.steeringWheels=(car.userData.steeringWheels||[]).concat(steerPivot);
@@ -1163,7 +1191,7 @@ function makeCityCar(color,accentColor){
   const side=pivot.position.x<0?-1:1;
   const disc=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.06,24),blackGloss);disc.rotation.z=Math.PI/2;disc.position.x=side*.015;pivot.add(disc);
   const rim=new THREE.Mesh(new THREE.CylinderGeometry(.255,.255,.08,24),chromeMat);rim.rotation.z=Math.PI/2;pivot.add(rim);
-  for(let spoke=0;spoke<8;spoke++){const bar=new THREE.Mesh(new THREE.BoxGeometry(.045,.045,.07),chromeMat);bar.position.y=Math.cos(spoke*Math.PI/4)*.19;bar.position.z=Math.sin(spoke*Math.PI/4)*.19;bar.rotation.x=spoke*Math.PI/4;pivot.add(bar);}
+  for(let spoke=0;spoke<10;spoke++){const a=spoke*Math.PI/5,bar=new THREE.Mesh(new THREE.BoxGeometry(.035,.19,.055),chromeMat);bar.position.y=Math.cos(a)*.13;bar.position.z=Math.sin(a)*.13;bar.rotation.x=-a;pivot.add(bar);}
  }
  // Dual polished exhaust tips.
  for(const side of [-1,1]){const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.16,16),chromeMat);exhaust.rotation.x=Math.PI/2;exhaust.position.set(side*.42,.42,-2.36);car.add(exhaust);}
