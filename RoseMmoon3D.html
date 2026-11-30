@@ -1153,16 +1153,16 @@ buildPerimeterZebra(56,8,'vertical');
 buildPerimeterZebra(0,-86,'horizontal');
 // Each crossing has one pole; every pole carries four directional signal heads.
 buildPerimeterSignal(62,8,Math.PI,0);
-// Move the rear tunnel/perimeter signal to the far side of the perimeter road.
-buildPerimeterSignal(0,-78,Math.PI/2,10);
+buildPerimeterSignal(0,-94,Math.PI/2,10);
 // Exactly two centre-road crossings. Put a signal on each roadside,
 // facing opposite traffic directions, with one shared phase per crossing.
 const centreCrossingZ=[17,-55];
 centreCrossingZ.forEach((z,i)=>{
  buildPerimeterZebra(0,z,'vertical');
  const crossing={z,offset:i*4};pedestrianCrossings.push(crossing);
- // Place the four-way signal pole on the far/front side of the zebra crossing.
- buildPerimeterSignal(0,z+5.2,Math.PI/2,crossing.offset);
+ // One pole on each side of the crossing, with four-way signal heads.
+ buildPerimeterSignal(-6.8,z,-Math.PI/2,crossing.offset);
+ buildPerimeterSignal(6.8,z,Math.PI/2,crossing.offset);
  // Pedestrian walk / don't-walk indicators face both pavements at each crossing.
  [-1,1].forEach(side=>{
   const x=side*6.45,boxMat=M(0x25232b,.4,.1);
