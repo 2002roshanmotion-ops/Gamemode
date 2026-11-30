@@ -1148,16 +1148,22 @@ function buildPerimeterZebra(x,z,orientation){
 }
 buildPerimeterZebra(56,8,'vertical');
 buildPerimeterZebra(0,-86,'horizontal');
+// Vehicle signals duplicated on both roadside corners of each perimeter crossing.
 buildPerimeterSignal(62,8,Math.PI,0);
+buildPerimeterSignal(50,8,0,0);
 buildPerimeterSignal(0,-94,Math.PI/2,10);
+buildPerimeterSignal(0,-78,-Math.PI/2,10);
 // Exactly two centre-road crossings. Put a signal on each roadside,
 // facing opposite traffic directions, with one shared phase per crossing.
 const centreCrossingZ=[17,-55];
 centreCrossingZ.forEach((z,i)=>{
  buildPerimeterZebra(0,z,'vertical');
  const crossing={z,offset:i*4};pedestrianCrossings.push(crossing);
+ // Vehicle signal heads on BOTH sides of each approach for clear visibility.
  buildPerimeterSignal(-6.8,z,-Math.PI/2,crossing.offset);
  buildPerimeterSignal(6.8,z,Math.PI/2,crossing.offset);
+ buildPerimeterSignal(-6.8,z+5.2,Math.PI/2,crossing.offset);
+ buildPerimeterSignal(6.8,z-5.2,-Math.PI/2,crossing.offset);
  // Pedestrian walk / don't-walk indicators face both pavements at each crossing.
  [-1,1].forEach(side=>{
   const x=side*6.45,boxMat=M(0x25232b,.4,.1);
