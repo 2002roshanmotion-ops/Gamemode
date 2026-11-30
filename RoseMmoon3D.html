@@ -405,7 +405,7 @@ pave.needsUpdate=true;roadMat.needsUpdate=true;sidewalkMat.needsUpdate=true;gras
 const tunnelZone={front:-53,back:-81.4,halfW:7.2};
 const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the camera while you walk through it
 {
- const hillZFront=tunnelZone.front-.4,hillLen=28,halfW=50.5,hillH=25,hillBack=hillZFront-hillLen;   // widened hill base: x ±50.5; keep clear of the perimeter road
+ const hillZFront=tunnelZone.front-.4,hillLen=30,halfW=54,hillH=27,hillBack=hillZFront-hillLen;   // wider, taller mountain barrier around the tunnel
  const bw=tunnelZone.halfW,bwall=4.2,bapex=bwall+bw;                   // tunnel: 10.4 wide, 8.6 high at the crown
  const smooth=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)};
  const archTop=x=>Math.abs(x)>=bw?bwall:bwall+Math.sqrt(bw*bw-x*x);
@@ -431,7 +431,13 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
   const bore=Math.abs(x)<=bw+.001&&y<=archTop(x)+.001;isBore[i]=bore?1:0;
   const w=warp(x,y,zz,bore);pos.setXYZ(i,x,w[0],w[1]);
  }
- hillGeo.computeVertexNormals();                                       // flat, faceted rock-and-grass look
+ hillGeo.computeVertexNormals();
+ // Solid mountain collision: block the rock on both sides and above the tunnel arch.
+ // Leave only the tunnel's real arched opening clear for the player.
+ makeStaticCollider(-((halfW+bw)/2),hillH/2,hillBack+hillLen/2,halfW-bw,hillH,hillLen);
+ makeStaticCollider(((halfW+bw)/2),hillH/2,hillBack+hillLen/2,halfW-bw,hillH,hillLen);
+ makeStaticCollider(0,(hillH+archTop(0))/2,hillBack+hillLen/2,bw*2,(hillH-archTop(0)),hillLen);
+                                       // flat, faceted rock-and-grass look
  const nrm=hillGeo.attributes.normal,colors=new Float32Array(pos.count*3);
  const grass=[0x6ba276,0x779b82,0x5f9470,0x83b184].map(h=>new THREE.Color(h));
  const stone=[0x817d8b,0x9b96a3,0x8a8594].map(h=>new THREE.Color(h));
