@@ -1093,6 +1093,11 @@ const cityTraffic=[];
 function makeCityCar(color,accentColor){
  const car=new THREE.Group(),bodyMat=M(color,.34,.18),trimMat=M(0x24232b,.42,.12),glassMat=new THREE.MeshStandardMaterial({color:0x9fd4e8,roughness:.16,metalness:.28,transparent:true,opacity:.76}),lampMat=new THREE.MeshStandardMaterial({color:0xfff0c2,emissive:0xffd88a,emissiveIntensity:1.5}),tailMat=new THREE.MeshStandardMaterial({color:0xff3158,emissive:0xff1738,emissiveIntensity:.65});
  const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;car.add(m);return m;};
+
+ const chromeMat=new THREE.MeshStandardMaterial({color:accentColor,metalness:.88,roughness:.22});
+ const blackGloss=new THREE.MeshStandardMaterial({color:0x11151a,metalness:.55,roughness:.18});
+ const headLED=new THREE.MeshStandardMaterial({color:0xeaf7ff,emissive:0xb8e6ff,emissiveIntensity:1.8});
+ const rearLED=new THREE.MeshStandardMaterial({color:0xff203b,emissive:0xff102b,emissiveIntensity:1.35});
  // Materials declared before cabin detailing for shared use.
  // Distinct premium vehicle silhouettes: sedan, coupe, sports car, SUV, executive and hatchback.
  const style=Math.abs(Math.floor(accentColor%6));
@@ -1158,10 +1163,6 @@ function makeCityCar(color,accentColor){
   add(new THREE.BoxGeometry(.2,.16,.3),bodyMat,side*1.16,1.18,.68);
  }
  // High-end exterior detailing: sculpted grille, chrome trim, badges, plates, LED signatures and exhaust.
- const chromeMat=new THREE.MeshStandardMaterial({color:accentColor,metalness:.88,roughness:.22});
- const blackGloss=new THREE.MeshStandardMaterial({color:0x11151a,metalness:.55,roughness:.18});
- const headLED=new THREE.MeshStandardMaterial({color:0xeaf7ff,emissive:0xb8e6ff,emissiveIntensity:1.8});
- const rearLED=new THREE.MeshStandardMaterial({color:0xff203b,emissive:0xff102b,emissiveIntensity:1.35});
  add(new THREE.BoxGeometry(1.05,.25,.07),blackGloss,0,.7,2.31);
  for(let k=0;k<5;k++)add(new THREE.BoxGeometry(.86,.025,.035),chromeMat,0,.61+k*.045,2.34);
  add(new THREE.BoxGeometry(1.52,.09,.045),chromeMat,0,.51,-2.31);
