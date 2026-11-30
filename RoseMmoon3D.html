@@ -1400,7 +1400,7 @@ function updateCityTraffic(dt,now){
   const obstacleAhead=obstacleGap<obstacleStopGap+10;
   const obstacleStopDistance=obstacleAhead?Math.max(0,obstacleGap-obstacleStopGap):Infinity;
   const stopDistance=Math.min(crossingStopDistance,obstacleStopDistance);
-  const shouldBrake=item.kind==='straight'&&Number.isFinite(stopDistance);
+  const shouldBrake=Number.isFinite(stopDistance);
   // Distance-based braking keeps the front bumper behind the zebra/obstacle.
   const safeApproachSpeed=shouldBrake?Math.sqrt(Math.max(0,2*7.5*stopDistance)):item.cruise;
   const targetSpeed=Math.min(item.cruise,safeApproachSpeed);
