@@ -1697,7 +1697,7 @@ cityCats.forEach((cat,i)=>{
  const butterflyHop=ai.mode==='butterfly'&&moving?Math.pow(Math.max(0,Math.sin(now*.009+cat.phase*1.7)),1.7)*.58:0;
   const sleepBreath=ai.mode==='sleep'?Math.sin(now*.0022+cat.phase)*.035:0;
   cat.g.position.y=movingBob+playStand+butterflyHop+(ai.mode==='play'||ai.mode==='chase'||ai.mode==='playerPlay'||ai.mode==='socialCircle'?Math.max(0,Math.sin(now*.012+cat.phase))*.16:ai.mode==='pounce'?Math.max(0,Math.sin(now*.018+cat.phase))*.28:ai.mode==='roll'&&ai.rollAfterPlay?-.12+Math.abs(Math.sin((3.2-ai.timer)*3.8+cat.phase))*.08:ai.mode==='roll'?Math.abs(Math.sin(now*.009+cat.phase))*.035:sleepBreath);
- cat.g.rotation.z+=((ai.mode==='play'||ai.mode==='chase'||ai.mode==='playerPlay'||ai.mode==='socialCircle'||ai.mode==='wrestle'?Math.sin(now*.014+cat.phase)*.12:ai.mode==='sleep'?.06:ai.mode==='cuddle'?.18:ai.mode==='roll'&&ai.rollAfterPlay?Math.sin((3.2-ai.timer)*2.1+cat.phase)*1.35:ai.mode==='roll'?Math.sin(now*.01+cat.phase)*.65:ai.mode==='pounce'?Math.sin(now*.02+cat.phase)*.22:0)-cat.g.rotation.z)*Math.min(1,dt*4);
+ cat.g.rotation.z+=((ai.mode==='play'||ai.mode==='chase'||ai.mode==='playerPlay'||ai.mode==='socialCircle'||ai.mode==='wrestle'?Math.sin(now*.014+cat.phase)*.12:ai.mode==='sleep'?.06:ai.mode==='cuddle'?.18:ai.mode==='roll'&&ai.rollAfterPlay?((3.2-ai.timer)/3.2)*Math.PI*2+Math.sin((3.2-ai.timer)*5+cat.phase)*.12:ai.mode==='roll'?Math.sin(now*.01+cat.phase)*.65:ai.mode==='pounce'?Math.sin(now*.02+cat.phase)*.22:0)-cat.g.rotation.z)*Math.min(1,dt*4);
  cat.g.rotation.x+=((ai.mode==='escape'?Math.sin(now*.018+cat.phase)*.12:0)-cat.g.rotation.x)*Math.min(1,dt*4);
  cat.legs.forEach(leg=>{
   const front=leg.frontBack===1;
