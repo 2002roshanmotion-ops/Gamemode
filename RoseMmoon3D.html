@@ -1108,43 +1108,23 @@ for(let j=1;j<=12;j++){const a=Math.PI-j*(Math.PI/2/12);addRoadPathPoint(-roadPa
 const trafficLoop=new THREE.CatmullRomCurve3(loopPathPoints,true,'centripetal');
 const trafficLoopLength=trafficLoop.getLength();
 // Five signalized pedestrian crossings spaced along the centre boulevard.
-const pedestrianCrossings=[{z:26,offset:0},{z:8,offset:5},{z:-30,offset:10},{z:-68,offset:15},{z:-86,offset:0}];
+// Remove the old centre-road zebra crossings and relocate signals to two perimeter corners.
+const pedestrianCrossings=[];
 function trafficPhase(crossing,now){const t=((now/1000+crossing.offset)%20+20)%20;return t<11?'green':t<14?'amber':'red';}
-function pedestrianWalkOpen(crossing,now){return trafficPhase(crossing,now)==='red';}
+function pedestrianWalkOpen(crossing,now){return false;}
 const trafficSignalMaterials=[];
-function buildCrossing(crossing){
- const z=crossing.z;
- const zebraPaint=new THREE.MeshStandardMaterial({color:0xfaf7f7,roughness:.82});
- for(let i=-4;i<=4;i++){
-  const stripe=new THREE.Mesh(new THREE.PlaneGeometry(9.2,.68),zebraPaint);
-  stripe.rotation.x=-Math.PI/2;stripe.position.set(0,.205,z+i*.78);stripe.receiveShadow=true;scene.add(stripe);
- }
- // Four corner poles with signal heads visible to traffic approaching from all directions.
- for(const sx of [-1,1])for(const sz of [-1,1]){
-  const x=sx*6.5,zz=z+sz*6.1,housing=M(0x24232b,.42,.12);
-  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,4.1,10),housing);pole.position.set(x,2.05,zz);scene.add(pole);
-  for(const axis of ['z','x'])for(const face of [-1,1]){
-   const head=new THREE.Mesh(new THREE.BoxGeometry(.62,1.35,.42),housing);
-   head.position.set(x,3.85,zz);if(axis==='x')head.rotation.y=Math.PI/2;scene.add(head);
-   const red=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),new THREE.MeshStandardMaterial({color:0x551010,emissive:0x330000}));
-   const amber=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),new THREE.MeshStandardMaterial({color:0x4a3100,emissive:0x241600}));
-   const green=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),new THREE.MeshStandardMaterial({color:0x103d18,emissive:0x001a00}));
-   const off=face*.23;
-   if(axis==='z'){red.position.set(x,4.12,zz+off);amber.position.set(x,3.85,zz+off);green.position.set(x,3.58,zz+off);}
-   else{red.position.set(x+off,4.12,zz);amber.position.set(x+off,3.85,zz);green.position.set(x+off,3.58,zz);}
-   scene.add(red,amber,green);trafficSignalMaterials.push({crossing,red:red.material,amber:amber.material,green:green.material});
-  }
- }
+function buildPerimeterSignal(x,z,faceYaw,offset){
+ const crossing={offset};const poleMat=M(0x34313a,.42,.1),housing=M(0x24232b,.42,.12);
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,4.25,10),poleMat);pole.position.set(x,2.12,z);scene.add(pole);
+ const head=new THREE.Mesh(new THREE.BoxGeometry(.65,1.45,.42),housing);head.position.set(x,3.9,z);head.rotation.y=faceYaw;scene.add(head);
+ const lights=[];
+ for(let i=0;i<3;i++){const m=new THREE.MeshStandardMaterial({color:[0x551010,0x4a3100,0x103d18][i],emissive:[0x160000,0x160d00,0x001a00][i]});const bulb=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),m);bulb.position.set(x,4.18-i*.29,z);scene.add(bulb);lights.push(m);}
+ trafficSignalMaterials.push({crossing,red:lights[0],amber:lights[1],green:lights[2]});
 }
-pedestrianCrossings.forEach(buildCrossing);
-function updateCrossingSignals(now){
- trafficSignalMaterials.forEach(signal=>{
-  const phase=trafficPhase(signal.crossing,now),red=phase==='red',amber=phase==='amber',green=phase==='green';
-  signal.red.emissive.setHex(red?0xff1600:0x160000);signal.red.color.setHex(red?0xff3030:0x551010);
-  signal.amber.emissive.setHex(amber?0xffb000:0x160d00);signal.amber.color.setHex(amber?0xffc12e:0x4a3100);
-  signal.green.emissive.setHex(green?0x16ff35:0x001a00);signal.green.color.setHex(green?0x42ff68:0x103d18);
- });
-}
+// Two signals sit just beyond perimeter corner bends, not along the centre boulevard.
+buildPerimeterSignal(55.5,8,Math.PI,0);
+buildPerimeterSignal(-55.5,-68,0,10);
+function updateCrossingSignals(now){trafficSignalMaterials.forEach(signal=>{const phase=trafficPhase(signal.crossing,now),red=phase==='red',amber=phase==='amber',green=phase==='green';signal.red.emissive.setHex(red?0xff1600:0x160000);signal.red.color.setHex(red?0xff3030:0x551010);signal.amber.emissive.setHex(amber?0xffb000:0x160d00);signal.amber.color.setHex(amber?0xffc12e:0x4a3100);signal.green.emissive.setHex(green?0x16ff35:0x001a00);signal.green.color.setHex(green?0x42ff68:0x103d18);});}
 for(let i=0;i<6;i++){
  const car=makeCityCar(trafficColors[i][0],trafficColors[i][1]);
  car.scale.setScalar(1.08);scene.add(car);
