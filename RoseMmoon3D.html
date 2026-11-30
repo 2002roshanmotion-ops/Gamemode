@@ -224,8 +224,13 @@ function makeShopShell(cx,cy,cz,w,h,d,wallColor){
  const winW=Math.min(5.4,segW-1.5),winH=Math.min(5.8,h-3.2),winY=Math.min(cy+h/2-winH/2-1.1,cy+.6),winBottom=winY-winH/2,winTop=winY+winH/2;
  const frame=M(0xd9a34e,.24,.72),glass=new THREE.MeshPhysicalMaterial({color:0x9cc9d8,metalness:.18,roughness:.12,transparent:true,opacity:.48,transmission:.18,thickness:.08,side:THREE.DoubleSide});
  for(const side of [-1,1]){
-  const segmentCenter=cx+side*(w/2-segW/2),sectionCenter=segmentCenter+side*.55,outerEdge=segmentCenter+side*segW/2,innerEdge=segmentCenter-side*segW/2,leftW=side===-1?sectionCenter-winW/2-innerEdge:outerEdge-(sectionCenter+winW/2),rightW=side===-1?outerEdge-(sectionCenter+winW/2):sectionCenter-winW/2-innerEdge,lowerH=winBottom,upperH=cy+h/2-winTop;
-  for(const [px,width] of [[sectionCenter-winW/2-leftW/2,leftW],[sectionCenter+winW/2+rightW/2,rightW]]){if(width>.05){block(width,h,.28,wall,px,cy,front-.14);makeStaticCollider(px,cy,front-.14,width,h,.28);}}
+  const sectionCenter=cx+side*(w/2-segW/2),sideW=(segW-winW)/2,lowerH=winBottom,upperH=cy+h/2-winTop;
+  if(sideW>.05){
+   for(const sign of [-1,1]){
+    const px=sectionCenter+sign*(winW/2+sideW/2);
+    block(sideW,h,.28,wall,px,cy,front-.14);makeStaticCollider(px,cy,front-.14,sideW,h,.28);
+   }
+  }
   if(lowerH>.05){block(winW,lowerH,.28,wall,sectionCenter,lowerH/2,front-.14);makeStaticCollider(sectionCenter,lowerH/2,front-.14,winW,lowerH,.28);}
   if(upperH>.05){block(winW,upperH,.28,wall,sectionCenter,winTop+upperH/2,front-.14);makeStaticCollider(sectionCenter,winTop+upperH/2,front-.14,winW,upperH,.28);}
   const pane=new THREE.Mesh(new THREE.PlaneGeometry(winW-.18,winH-.18),glass);pane.position.set(sectionCenter,winY,front+.012);scene.add(pane);
