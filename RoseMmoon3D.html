@@ -1116,11 +1116,22 @@ function trafficPhase(crossing,now){const t=((now/1000+crossing.offset)%20+20)%2
 function pedestrianWalkOpen(crossing,now){return trafficPhase(crossing,now)==='red';}
 const trafficSignalMaterials=[],pedestrianSignalMaterials=[];
 function buildPerimeterSignal(x,z,faceYaw,offset){
- const crossing={offset};const poleMat=M(0x34313a,.42,.1),housing=M(0x24232b,.42,.12);
- const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,4.25,10),poleMat);pole.position.set(x,2.12,z);scene.add(pole);
- const head=new THREE.Mesh(new THREE.BoxGeometry(.65,1.45,.42),housing);head.position.set(x,3.9,z);head.rotation.y=faceYaw;scene.add(head);
+ const crossing={offset},poleMat=M(0x34313a,.42,.1),housing=M(0x191a20,.34,.18),rimMat=M(0x08090c,.28,.25);
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.085,.13,4.3,12),poleMat);pole.position.set(x,2.15,z);scene.add(pole);
+ const signal=new THREE.Group();signal.position.set(x,3.88,z);signal.rotation.y=faceYaw;scene.add(signal);
+ const shell=new THREE.Mesh(new THREE.BoxGeometry(.72,1.62,.48),housing);shell.castShadow=true;signal.add(shell);
+ // Deep sun visors and recessed lens bezels, facing the correct approach.
  const lights=[];
- for(let i=0;i<3;i++){const m=new THREE.MeshStandardMaterial({color:[0x551010,0x4a3100,0x103d18][i],emissive:[0x160000,0x160d00,0x001a00][i]});const bulb=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),m);bulb.position.set(x,4.18-i*.29,z);scene.add(bulb);lights.push(m);}
+ const colors=[0xff2929,0xffb52e,0x39ff62],darkColors=[0x551010,0x4a3100,0x103d18],offEmissive=[0x180000,0x160d00,0x001a00];
+ for(let i=0;i<3;i++){
+  const y=.49-i*.48;
+  const visor=new THREE.Mesh(new THREE.BoxGeometry(.52,.32,.12),housing);visor.position.set(0,y,.29);signal.add(visor);
+  const bezel=new THREE.Mesh(new THREE.CylinderGeometry(.205,.205,.07,24),rimMat);bezel.rotation.x=Math.PI/2;bezel.position.set(0,y,.265);signal.add(bezel);
+  const m=new THREE.MeshStandardMaterial({color:darkColors[i],emissive:offEmissive[i],emissiveIntensity:2});
+  const lens=new THREE.Mesh(new THREE.SphereGeometry(.145,20,16),m);lens.position.set(0,y,.33);signal.add(lens);lights.push(m);
+ }
+ const cap=new THREE.Mesh(new THREE.BoxGeometry(.76,.12,.5),housing);cap.position.y=.88;signal.add(cap);
+ const mounting=new THREE.Mesh(new THREE.BoxGeometry(.12,.5,.12),poleMat);mounting.position.set(0,-.12,-.3);signal.add(mounting);
  trafficSignalMaterials.push({crossing,red:lights[0],amber:lights[1],green:lights[2]});
 }
 // Two perimeter crossings: zebra stripes span the asphalt, with signal poles set safely outside the road edge.
