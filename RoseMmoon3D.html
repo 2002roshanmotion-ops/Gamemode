@@ -1223,12 +1223,15 @@ function buildStoreParking(cx,side){
  }
  block(lotW-1,.025,.075,stripe,cx,.075,stallStart);
  block(lotW-1,.025,.075,stripe,cx,.075,stallStart+stallDepth);
- // Driveway smoothly joins the lot's front aisle to the side lane of the perimeter road.
- const driveZ=lotFront+1.8,driveW=5.2;
- plane(12.5,driveW,asphalt,cx+side*6.25,driveZ,.04);
- plane(8.8,driveW,asphalt,cx+side*15.1,driveZ,.04);
- // Extend to the boulevard's inner edge and overlap the asphalt slightly for a seamless junction.
- plane(5.5,driveW,asphalt,side*53.4,driveZ,.045);
+ // A single broad, uninterrupted driveway physically joins the parking apron to the perimeter boulevard.
+ // It starts flush with the lot frontage, overlaps the apron, and reaches the road edge with no gaps.
+ const driveZ=lotFront+1.8,driveW=8.4;
+ plane(25.8,driveW,asphalt,cx+side*12.9,driveZ,.045);
+ plane(12.2,driveW,asphalt,side*50.9,driveZ,.05);
+ // Rounded flared junction at the perimeter road: widen the pavement across the road edge.
+ plane(10.5,11.2,asphalt,side*54.8,driveZ,.055);
+ // Continuous curb-cut apron overlaps both parking and driveway pavement.
+ plane(6.2,10.2,asphalt,cx+side*7.7,lotFront+.1,.05);
  // A short pedestrian path leads from the boutique doors to the parking apron.
  plane(5.2,3.3,walk,cx,-20.15,.06);
  // Park a few premium vehicles in bays, static and safely out of the traffic lane.
