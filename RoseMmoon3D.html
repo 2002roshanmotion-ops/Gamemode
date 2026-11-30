@@ -1082,7 +1082,7 @@ function makeCityCar(color,accentColor){
   add(new THREE.BoxGeometry(.38,.18,.09),lampMat,side*.72,.82,2.27);
   const rear=add(new THREE.BoxGeometry(.38,.2,.1),tailMat,side*.72,.82,-2.27);brakeLights.push(rear);
   // Amber indicators on all four corners: front and rear, left and right.
-  for(const z of [-2.31,2.31){const indicatorMat=new THREE.MeshStandardMaterial({color:0x553000,emissive:0x1b0900});const indicator=add(new THREE.BoxGeometry(.22,.13,.075),indicatorMat,side*.91,.84,z);turnIndicators.push(indicatorMat);}
+  for(const z of [-2.31,2.31]){const indicatorMat=new THREE.MeshStandardMaterial({color:0x553000,emissive:0x1b0900});const indicator=add(new THREE.BoxGeometry(.22,.13,.075),indicatorMat,side*.91,.84,z);turnIndicators.push(indicatorMat);}
   add(new THREE.BoxGeometry(.2,.16,.3),bodyMat,side*1.16,1.18,.68);
  }
  // Front grille, bumpers and mirrors add definition at normal gameplay camera distance.
