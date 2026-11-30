@@ -955,15 +955,15 @@ for(let side of [-1,1]){
  let legPivot=new THREE.Group();legPivot.position.set(side*.125,.56,0);g.add(legPivot);
  // Wider upper thighs overlap the pelvis bridge instead of starting as detached sticks.
  let thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.092,.25,5,10),skin);thigh.position.y=-.155;legPivot.add(thigh);
- let knee=new THREE.Mesh(new THREE.SphereGeometry(.073,10,8),skin);knee.position.y=-.34;legPivot.add(knee);
- let calf=new THREE.Mesh(new THREE.CapsuleGeometry(.06,.23,4,8),skin);calf.position.y=-.49;legPivot.add(calf);
- // Layered low-profile fashion sneaker: shaped upper, rounded toe, sole, heel and instep strap.
+ let knee=new THREE.Mesh(new THREE.SphereGeometry(.073,10,8),skin);knee.position.y=-.245;legPivot.add(knee);
+ let calf=new THREE.Mesh(new THREE.CapsuleGeometry(.06,.23,4,8),skin);calf.position.y=-.365;legPivot.add(calf);
+ // Reposition the ankle and sneaker upward so the soles meet the pavement, not below it.
  let shoeMat=M(0x9d315f,.32,.12),soleMat=M(0x47263a,.5,.05),accentMat=M(0xf4b7d5,.28,.12);
- let shoe=new THREE.Mesh(new THREE.SphereGeometry(.09,16,12),shoeMat);shoe.position.set(0,-.69,.045);shoe.scale.set(.92,.58,1.45);legPivot.add(shoe);
- let toeCap=new THREE.Mesh(new THREE.SphereGeometry(.064,14,10),shoeMat);toeCap.position.set(0,-.704,.13);toeCap.scale.set(.95,.56,1.15);legPivot.add(toeCap);
- let sole=new THREE.Mesh(new THREE.BoxGeometry(.105,.025,.23),soleMat);sole.position.set(0,-.735,.065);sole.scale.set(1,1,1);legPivot.add(sole);
- let heel=new THREE.Mesh(new THREE.BoxGeometry(.07,.03,.055),soleMat);heel.position.set(0,-.733,-.065);legPivot.add(heel);
- let instep=new THREE.Mesh(new THREE.BoxGeometry(.075,.014,.08),accentMat);instep.position.set(0,-.66,.035);instep.rotation.x=-.16;legPivot.add(instep);
+ let shoe=new THREE.Mesh(new THREE.SphereGeometry(.09,16,12),shoeMat);shoe.position.set(0,-.545,.045);shoe.scale.set(.92,.58,1.45);legPivot.add(shoe);
+ let toeCap=new THREE.Mesh(new THREE.SphereGeometry(.064,14,10),shoeMat);toeCap.position.set(0,-.558,.13);toeCap.scale.set(.95,.56,1.15);legPivot.add(toeCap);
+ let sole=new THREE.Mesh(new THREE.BoxGeometry(.105,.025,.23),soleMat);sole.position.set(0,-.585,.065);sole.scale.set(1,1,1);legPivot.add(sole);
+ let heel=new THREE.Mesh(new THREE.BoxGeometry(.07,.03,.055),soleMat);heel.position.set(0,-.583,-.065);legPivot.add(heel);
+ let instep=new THREE.Mesh(new THREE.BoxGeometry(.075,.014,.08),accentMat);instep.position.set(0,-.515,.035);instep.rotation.x=-.16;legPivot.add(instep);
  let ankleBand=new THREE.Mesh(new THREE.TorusGeometry(.057,.009,7,18),accentMat);ankleBand.position.set(0,-.59,0);ankleBand.rotation.x=Math.PI/2;legPivot.add(ankleBand);
  let tongue=new THREE.Mesh(new THREE.BoxGeometry(.04,.075,.012),accentMat);tongue.position.set(0,-.625,.06);legPivot.add(tongue);
  let armPivot=new THREE.Group();armPivot.position.set(side*.28,1.42,0);g.add(armPivot);
