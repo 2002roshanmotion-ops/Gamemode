@@ -869,6 +869,71 @@ function blinkCharacter(eyes,state,now){
   if(t>=1){eyes.forEach(e=>e.scale.y=1);state.blinkStart=0;state.nextBlink=now+2100+Math.random()*3300}
  }
 }
+// ---- Realistic cat roll ----
+// A real cat first shifts its weight away, flops onto its side and then its back (with a little momentum overshoot), wiggles belly-up with
+// paws curled, hind legs kicking and ears flattened, then rolls over and lands on its paws with a small squash. The body is always kept
+// resting on the ground (measured from the real mesh), and it rolls about its belly so it stays on the same spot.
+const CAT_ROLL_STYLES={
+ // key = [seconds, roll angle in radians]. 'full' ends after a complete 360 degree turn; 'back' rolls onto the back and returns.
+ full:{dur:3.8,impacts:[.9,3.3],keys:[[0,0],[.3,-.22],[.66,1.45],[.98,3.3],[1.28,2.8],[1.64,3.55],[2,2.95],[2.3,3.32],[2.6,Math.PI],[2.75,Math.PI],[3.28,6.45],[3.55,6.17],[3.8,Math.PI*2]]},
+ back:{dur:3.0,impacts:[.85],keys:[[0,0],[.28,-.18],[.62,1.5],[.92,3.2],[1.2,2.85],[1.55,3.45],[1.85,3.0],[2.1,Math.PI],[2.3,Math.PI],[2.72,.1],[3,0]]}
+};
+// Smooth monotone interpolation (PCHIP): no wobble between keys, flat slopes at turning points and at the ends.
+function catRollAngle(keys,t){
+ const n=keys.length;if(t<=keys[0][0])return keys[0][1];if(t>=keys[n-1][0])return keys[n-1][1];
+ let i=0;while(i<n-2&&t>keys[i+1][0])i++;
+ const slope=k=>{if(k===0||k===n-1)return 0;const hp=keys[k][0]-keys[k-1][0],hn=keys[k+1][0]-keys[k][0],dp=(keys[k][1]-keys[k-1][1])/hp,dn=(keys[k+1][1]-keys[k][1])/hn;if(dp*dn<=0)return 0;const w1=2*hn+hp,w2=hn+2*hp;return(w1+w2)/(w1/dp+w2/dn)};
+ const t0=keys[i][0],y0=keys[i][1],t1=keys[i+1][0],y1=keys[i+1][1],h=t1-t0,s=(t-t0)/h,s2=s*s,s3=s2*s;
+ return(2*s3-3*s2+1)*y0+(s3-2*s2+s)*h*slope(i)+(-2*s3+3*s2)*y1+(s3-s2)*h*slope(i+1);
+}
+const _catBox=new THREE.Box3(),CAT_HEAD_HOME={y:.83,z:.16},CAT_BODY_Y=.42;
+function startCatRoll(cat,ai,style){
+ const st=CAT_ROLL_STYLES[style];
+ ai.mode='roll';ai.rollStyle=style;ai.rollDur=ai.timer=st.dur*(style==='back'?.92+Math.random()*.2:1);
+ ai.rollDir=Math.random()<.5?-1:1;ai.rollActive=false;
+ const L=cat.legs;   // remember the pose we start from so the roll blends in smoothly
+ ai.rollS={lx:L.map(l=>l.pivot.rotation.x),lz:L.map(l=>l.pivot.rotation.z),hx:cat.head.rotation.x,hz:cat.head.rotation.z,hpy:cat.head.position.y,hpz:cat.head.position.z,tx:cat.tail.rotation.x,ty:cat.tail.rotation.y,tz:cat.tail.rotation.z,squint:0,y:cat.g.position.y};
+}
+function applyCatRoll(cat,ai,dt,now){
+ const S=ai.rollS,st=CAT_ROLL_STYLES[ai.rollStyle]||CAT_ROLL_STYLES.full,g=cat.g;if(!S)return;
+ if(!ai.rollActive){ai.rollActive=true;ai.rollBaseScale=g.scale.x;ai.rollOffX=0;ai.rollOffZ=0}
+ const base=ai.rollBaseScale,dur=ai.rollDur||st.dur,t=THREE.MathUtils.clamp((dur-ai.timer)/dur*st.dur,0,st.dur),dir=ai.rollDir||1;
+ const th=catRollAngle(st.keys,t)*dir,speed=THREE.MathUtils.clamp(Math.abs(catRollAngle(st.keys,Math.min(st.dur,t+.05))-catRollAngle(st.keys,t))/.05/8,0,1);
+ const back=(1-Math.cos(th))/2,sn=Math.sin(th),kk=Math.min(1,dt*12);
+ // Body: roll about the long axis, pivoting around the belly so the cat stays on the same spot; squash a little on each landing.
+ g.rotation.z=th;
+ let imp=0;for(const ti of st.impacts)imp+=Math.exp(-Math.pow((t-ti)/.08,2));imp=Math.min(1,imp);
+ g.scale.set(base*(1+.04*imp),base*(1-.07*imp),base*(1+.04*imp));
+ const ox=base*CAT_BODY_Y*sn,hy=g.rotation.y,nx=ox*Math.cos(hy),nz=-ox*Math.sin(hy);
+ g.position.x+=nx-ai.rollOffX;g.position.z+=nz-ai.rollOffZ;ai.rollOffX=nx;ai.rollOffZ=nz;
+ // Legs: tucked while tumbling, front paws curled up and hind legs kicking while belly-up.
+ cat.legs.forEach((leg,i)=>{
+  const front=leg.frontBack===1,p=leg.pivot,kick=Math.sin(t*(front?13:10)+leg.side*1.7+(front?0:1.3))*back;
+  const tx=front?-.55-.85*back+kick*.3-.35*speed:.2-.25*back+kick*.6-.2*speed,tz=leg.side*(front?.08+.3*back:.05+.22*back);
+  S.lx[i]+=(tx-S.lx[i])*kk;S.lz[i]+=(tz-S.lz[i])*kk;p.rotation.x=S.lx[i];p.rotation.z=S.lz[i];
+ });
+ // Head: lowered and stretched forward when on its back, partly counter-rotating so the neck is not twisted all the way round, looking about.
+ const hx=-.55*back+Math.sin(t*6)*.08*back,hz=-.6*sn+Math.sin(t*5)*.18*back,hpy=CAT_HEAD_HOME.y-.36*back,hpz=CAT_HEAD_HOME.z+.2*back;
+ S.hx+=(hx-S.hx)*kk;S.hz+=(hz-S.hz)*kk;S.hpy+=(hpy-S.hpy)*kk;S.hpz+=(hpz-S.hpz)*kk;
+ cat.head.rotation.x=S.hx;cat.head.rotation.z=S.hz;cat.head.position.y=S.hpy;cat.head.position.z=S.hpz;
+ // Tail: swishes and points skyward when the cat is on its back so it never digs into the ground.
+ const tx2=.15-1.35*back,ty2=Math.sin(t*8)*.6*back,tz2=Math.sin(t*6)*.25*back;
+ S.tx+=(tx2-S.tx)*kk;S.ty+=(ty2-S.ty)*kk;S.tz+=(tz2-S.tz)*kk;cat.tail.rotation.x=S.tx;cat.tail.rotation.y=S.ty;cat.tail.rotation.z=S.tz;
+ // Ears fan outwards and the eyes squeeze shut in a happy squint while it wriggles on its back.
+ cat.ears&&cat.ears.forEach(e=>{e.mesh.rotation.z=e.baseZ-e.side*1.0*back});
+ S.squint+=((THREE.MathUtils.clamp((back-.35)/.4,0,1)*.9)-S.squint)*kk;
+ cat.eyes.forEach(e=>{e.scale.y=Math.max(.04,e.userData.openScaleY*(1-.85*S.squint))});
+ // Rest on the ground: measure the real posed mesh and lower or raise the cat so its lowest point just touches. Rises immediately, falls smoothly.
+ g.position.y=0;_catBox.setFromObject(g,true);
+ const upright=THREE.MathUtils.clamp(1-Math.abs(sn)*4-back*4,0,1),gy=-_catBox.min.y+THREE.MathUtils.lerp(.012,-.035*base,upright);S.y=S.y>gy?S.y+(gy-S.y)*Math.min(1,dt*16):gy;g.position.y=S.y;
+}
+function endCatRoll(cat,ai){
+ if(!ai.rollActive)return;
+ const g=cat.g;g.scale.setScalar(ai.rollBaseScale||g.scale.x);g.rotation.z=0;
+ g.position.x-=ai.rollOffX||0;g.position.z-=ai.rollOffZ||0;ai.rollOffX=ai.rollOffZ=0;
+ cat.head.position.set(0,CAT_HEAD_HOME.y,CAT_HEAD_HOME.z);cat.eyes.forEach(e=>{e.scale.y=e.userData.openScaleY});
+ ai.rollActive=false;ai.rollS=null;
+}
 function blinkCatEyes(eyes,state,now){
  if(now>=state.nextBlink&&!state.blinkStart)state.blinkStart=now;
  if(state.blinkStart){
@@ -1677,7 +1742,7 @@ window.__roseCityStart=()=>{if(started)return;started=true;cameraDistance=19;cam
 $('visit').onclick=()=>location.href=selectedUrl;
 $('back').onclick=()=>{$('shop').style.display='none';open=false};
 $('playCat').onclick=()=>{if(!nearbyPlayCat||!started||open)return;const cat=nearbyPlayCat;if(!cat.ai)cat.ai={mode:'wander',timer:1,target:{x:cat.g.position.x,z:cat.g.position.z},speed:.7,alertCooldown:0};cat.ai.mode='playerPlay';cat.ai.timer=9;cat.ai.alertCooldown=10;cat.ai.playInteraction=true;cat.ai.hopPhase=Math.random()*Math.PI*2;cat.ai.circlePhase=Math.random()*Math.PI*2;$('playCat').classList.add('clicked');setTimeout(()=> $('playCat').classList.remove('clicked'),320);$('playCat').classList.remove('show');$('hint').textContent='Playing with your cat!';};$('enter').onclick=()=>{let fashion=Math.abs(player.position.x-30.3)<1.75&&player.position.z>-25.5&&player.position.z<-21.3;let handmade=Math.abs(player.position.x+30.3)<1.75&&player.position.z>-25.5&&player.position.z<-21.3;if(!fashion&&!handmade)return;selectedShop=fashion?'fashion':'handmade';selectedUrl=fashion?'https://2002roshanmotion-ops.github.io/rosemmoon-fashion/':'https://2002roshanmotion-ops.github.io/Rosemoon/';$('shopTitle').textContent=fashion?'RoseMmoon Fashion':'Rosemoon Handmade';$('shopTag').textContent=fashion?'Let Your Beauty Speak':'Handmade with Love';$('shopDescription').textContent=fashion?'Explore clothing, dresses and fashion collections.':'Explore handmade Fuji wire bouquets.';$('visit').textContent='START SHOPPING';$('shop').style.display='grid';open=true};
-function loop(now){requestAnimationFrame(loop);if(started)blinkCharacter(playerFaceEyes,playerBlinkState,now);let dt=Math.min((now-last)/1000,.04);last=now;updateCityTraffic(dt,now);if(started&&!open){let x=input.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),y=input.y+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),len=Math.hypot(x,y);if(len>1){x/=len;y/=len}let moveX=0,moveZ=0;if(len>.06){let sp=input.run?12.5:5.8;moveX=x*Math.cos(cameraYaw)+y*Math.sin(cameraYaw);moveZ=-x*Math.sin(cameraYaw)+y*Math.cos(cameraYaw);let targetYaw=Math.atan2(moveX,moveZ),angleDelta=Math.atan2(Math.sin(targetYaw-player.rotation.y),Math.cos(targetYaw-player.rotation.y));player.rotation.y+=angleDelta*Math.min(1,dt*12)}let moving=len>.06,walkRate=input.run?17:8.5,gait=now*.001*walkRate;
+function loop(now){requestAnimationFrame(loop);if(started)blinkCharacter(playerFaceEyes,playerBlinkState,now);let dt=Math.max(0,Math.min((now-last)/1000,.04));last=now;updateCityTraffic(dt,now);if(started&&!open){let x=input.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),y=input.y+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),len=Math.hypot(x,y);if(len>1){x/=len;y/=len}let moveX=0,moveZ=0;if(len>.06){let sp=input.run?12.5:5.8;moveX=x*Math.cos(cameraYaw)+y*Math.sin(cameraYaw);moveZ=-x*Math.sin(cameraYaw)+y*Math.cos(cameraYaw);let targetYaw=Math.atan2(moveX,moveZ),angleDelta=Math.atan2(Math.sin(targetYaw-player.rotation.y),Math.cos(targetYaw-player.rotation.y));player.rotation.y+=angleDelta*Math.min(1,dt*12)}let moving=len>.06,walkRate=input.run?17:8.5,gait=now*.001*walkRate;
 if(physicsWorld&&playerBody){
  const speed=input.run?12.5:5.8;
  if(moving)playerBody.wakeUp();playerBody.velocity.x=moving?moveX*speed:0;playerBody.velocity.z=moving?moveZ*speed:0;if(!moving){playerBody.velocity.x=0;playerBody.velocity.z=0;playerBody.angularVelocity.set(0,0,0)}
@@ -1739,7 +1804,7 @@ cityCats.forEach((cat,i)=>{
   ai.mode=playerRunning?'startle':'curious';ai.timer=playerRunning?.45+Math.random()*.45:1.1+Math.random()*2;
   ai.alertCooldown=playerRunning?4:2.8;
  }
- if(ai.mode==='playerPlay'&&ai.timer<=0){ai.mode='roll';ai.timer=3.2;ai.rollAfterPlay=true;ai.rollStarted=now;ai.rollBaseZ=cat.g.rotation.z;ai.rollBaseY=cat.g.position.y;ai.alertCooldown=2;}if(ai.mode==='roll'&&ai.rollAfterPlay&&ai.timer<=0){ai.mode='curious';ai.timer=1.4;ai.rollAfterPlay=false;ai.rollStarted=null;if(ai.rollBaseZ!==undefined)cat.g.rotation.z=ai.rollBaseZ;cat.g.position.y=ai.rollBaseY||0;cat.g.position.y=ai.rollBaseY||0;}if(ai.mode==='startle'&&ai.timer<=0){ai.mode='escape';ai.timer=1.2+Math.random()*.9;}
+ if(ai.mode==='playerPlay'&&ai.timer<=0){startCatRoll(cat,ai,'full');ai.rollAfterPlay=true;ai.rollStarted=now;ai.rollBaseZ=cat.g.rotation.z;ai.rollBaseY=cat.g.position.y;ai.alertCooldown=2;}if(ai.mode==='roll'&&ai.rollAfterPlay&&ai.timer<=0){ai.mode='curious';ai.timer=1.4;ai.rollAfterPlay=false;ai.rollStarted=null;if(ai.rollBaseZ!==undefined)cat.g.rotation.z=ai.rollBaseZ;cat.g.position.y=ai.rollBaseY||0;cat.g.position.y=ai.rollBaseY||0;}if(ai.mode==='startle'&&ai.timer<=0){ai.mode='escape';ai.timer=1.2+Math.random()*.9;}
  if(ai.mode==='escape'&&ai.timer<=0){ai.mode='wander';ai.timer=.5;ai.alertCooldown=2;}if(ai.mode==='butterflyPounce'&&ai.timer<=0){const b=ai.focusButterfly,gap=b?Math.hypot(b.g.position.x-cat.g.position.x,b.g.position.z-cat.g.position.z):99;if(b&&gap<3.2){ai.mode='butterfly';ai.timer=1.4;ai.target={x:b.g.position.x,z:b.g.position.z};}else{ai.mode='wander';ai.timer=1.2;ai.focusButterfly=null;}}if(ai.mode==='butterfly'&&ai.timer<=0){ai.mode='wander';ai.timer=.7+Math.random()*1.2;ai.focusButterfly=null;}
  if(ai.mode==='curious'&&ai.timer<=0){if(ai.playInteraction)ai.playInteraction=false;ai.mode=Math.random()<.4?'sniff':'wander';ai.timer=1+Math.random()*2.2;}
  if(ai.timer<=0&&!['startle','escape','curious','play','playerPlay','butterfly','butterflyPounce'].includes(ai.mode)){
@@ -1749,7 +1814,7 @@ cityCats.forEach((cat,i)=>{
   else if(roll<.41){ai.mode='sit';ai.timer=2+Math.random()*4;}
   else if(roll<.54){ai.mode='groom';ai.timer=1.8+Math.random()*3;}
   else if(roll<.64){ai.mode='stretch';ai.timer=1.2+Math.random()*1.2;}
-  else if(roll<.73){ai.mode='roll';ai.timer=1.1+Math.random()*2;}
+  else if(roll<.73){startCatRoll(cat,ai,'back');ai.rollAfterPlay=false;}
   else if(roll<.81){ai.mode='pounce';ai.timer=.8+Math.random()*1.3;ai.target=clampPoint({x:cat.g.position.x+(Math.random()-.5)*5,z:cat.g.position.z+(Math.random()-.5)*5});}
   else if(roll<.86){ai.mode='yawn';ai.timer=1.1+Math.random()*.8;}else if(roll<.91){ai.mode='wash';ai.timer=1.5+Math.random()*2;}else if(roll<.95){ai.mode='butterfly';ai.timer=2+Math.random()*2;ai.target=clampPoint({x:cat.g.position.x+(Math.random()-.5)*10,z:cat.g.position.z+(Math.random()-.5)*10});}else if(roll<.99){ai.mode='rubPlayer';ai.timer=1.5+Math.random()*1.5;}else{ai.mode='sleep';ai.timer=5+Math.random()*7;}
  }
@@ -1779,7 +1844,7 @@ cityCats.forEach((cat,i)=>{
   const sleepBreath=ai.mode==='sleep'?Math.sin(now*.0022+cat.phase)*.035:0;
   cat.g.position.y=movingBob+playStand+butterflyHop+(ai.mode==='play'||ai.mode==='chase'||ai.mode==='playerPlay'||ai.mode==='socialCircle'?Math.max(0,Math.sin(now*.012+cat.phase))*.16:ai.mode==='pounce'||ai.mode==='butterflyPounce'?Math.max(0,Math.sin(now*.018+cat.phase))*.38:ai.mode==='roll'&&ai.rollAfterPlay?-.12+Math.abs(Math.sin((3.2-ai.timer)*3.8+cat.phase))*.08:ai.mode==='roll'?Math.abs(Math.sin(now*.009+cat.phase))*.035:sleepBreath);
  cat.g.rotation.z+=((ai.mode==='play'||ai.mode==='chase'||ai.mode==='playerPlay'||ai.mode==='socialCircle'||ai.mode==='wrestle'?Math.sin(now*.014+cat.phase)*.12:ai.mode==='sleep'?.06:ai.mode==='cuddle'?.18:ai.mode==='roll'&&ai.rollAfterPlay?0:ai.mode==='roll'?Math.sin(now*.01+cat.phase)*.65:ai.mode==='pounce'?Math.sin(now*.02+cat.phase)*.22:0)-cat.g.rotation.z)*Math.min(1,dt*4);
- if(ai.mode==='roll'&&ai.rollAfterPlay&&ai.rollBaseZ!==undefined){const rollProgress=THREE.MathUtils.clamp((3.2-ai.timer)/3.2,0,1),rollAngle=rollProgress*Math.PI*2,rollCenterY=.43,rollHalfWidth=.34;cat.g.rotation.z=ai.rollBaseZ+rollAngle+Math.sin(rollProgress*Math.PI*8+cat.phase)*.035;cat.g.position.y=rollCenterY-rollCenterY*Math.cos(rollAngle)+rollHalfWidth*Math.abs(Math.sin(rollAngle))+.025;}
+ 
  cat.g.rotation.x+=((ai.mode==='escape'?Math.sin(now*.018+cat.phase)*.12:0)-cat.g.rotation.x)*Math.min(1,dt*4);
  cat.legs.forEach(leg=>{
   const front=leg.frontBack===1;
@@ -1795,7 +1860,7 @@ cityCats.forEach((cat,i)=>{
  cat.head.rotation.z=ai.mode==='groom'||ai.mode==='wash'?Math.sin(now*.014+cat.phase)*.16:ai.mode==='curious'||ai.mode==='butterfly'?Math.sin(now*.01+cat.phase)*.1:ai.mode==='sleep'?.025:ai.mode==='yawn'?Math.sin(now*.008)*.12:0;
  cat.tail.rotation.x=Math.sin(now*.004+cat.phase)*.28+(ai.mode==='escape'?.25:ai.mode==='startle'?.5:ai.mode==='play'||ai.mode==='socialCircle'?Math.sin(now*.02+cat.phase)*.45:ai.mode==='sleep'?.24:ai.mode==='roll'?.15:0);
  cat.tail.rotation.y=Math.sin(now*.003+cat.phase)*.32+(ai.mode==='playerPlay'?Math.sin(now*.022+cat.phase)*.85:ai.mode==='socialCircle'?Math.sin(now*.018+cat.phase)*.7:ai.mode==='play'?Math.sin(now*.016+cat.phase)*.55:ai.mode==='pounce'?Math.sin(now*.02+cat.phase)*.4:ai.mode==='butterfly'?Math.sin(now*.014+cat.phase)*.3:0);
- cat.tail.rotation.z=Math.sin(now*.005+cat.phase)*.2+(ai.mode==='curious'?.18:ai.mode==='startle'?.3:ai.mode==='roll'?Math.sin(now*.01+cat.phase)*.5:ai.mode==='sleep'?.12:0);cat.ears&&cat.ears.forEach((ear,j)=>{ear.mesh.rotation.z=ear.baseZ+Math.sin(now*.006+cat.phase+j*2.4)*.055+(ai.mode==='startle'?ear.side*.12:ai.mode==='sleep'?-.08:ai.mode==='butterfly'?ear.side*.08:0)});if(ai.mode==='sleep'){cat.eyes.forEach(e=>{e.scale.y=.008});cat.wasSleeping=true;}else if(cat.wasSleeping){cat.eyes.forEach(e=>{e.scale.y=e.userData.openScaleY});cat.wasSleeping=false;}blinkCatEyes(cat.eyes,cat.blinkState,now);if(ai.mode==='rubPlayer'&&playerGap<1.25)cat.g.rotation.y=Math.atan2(player.position.x-cat.g.position.x,player.position.z-cat.g.position.z)+Math.PI;if(['greet','paw','cuddle','wrestle'].includes(ai.mode)&&ai.buddy){const sx=ai.buddy.g.position.x-cat.g.position.x,sz=ai.buddy.g.position.z-cat.g.position.z;cat.g.rotation.y=Math.atan2(sx,sz);if(ai.mode==='cuddle'){cat.g.position.x+=sx*dt*.08;cat.g.position.z+=sz*dt*.08;}if(ai.mode==='wrestle')cat.g.rotation.z=Math.sin(now*.018+cat.phase)*.2;}
+ cat.tail.rotation.z=Math.sin(now*.005+cat.phase)*.2+(ai.mode==='curious'?.18:ai.mode==='startle'?.3:ai.mode==='roll'?Math.sin(now*.01+cat.phase)*.5:ai.mode==='sleep'?.12:0);cat.ears&&cat.ears.forEach((ear,j)=>{ear.mesh.rotation.z=ear.baseZ+Math.sin(now*.006+cat.phase+j*2.4)*.055+(ai.mode==='startle'?ear.side*.12:ai.mode==='sleep'?-.08:ai.mode==='butterfly'?ear.side*.08:0)});if(ai.mode==='sleep'){cat.eyes.forEach(e=>{e.scale.y=.008});cat.wasSleeping=true;}else if(cat.wasSleeping){cat.eyes.forEach(e=>{e.scale.y=e.userData.openScaleY});cat.wasSleeping=false;}blinkCatEyes(cat.eyes,cat.blinkState,now);if(ai.mode==='roll')applyCatRoll(cat,ai,dt,now);else if(ai.rollActive)endCatRoll(cat,ai);if(ai.mode==='rubPlayer'&&playerGap<1.25)cat.g.rotation.y=Math.atan2(player.position.x-cat.g.position.x,player.position.z-cat.g.position.z)+Math.PI;if(['greet','paw','cuddle','wrestle'].includes(ai.mode)&&ai.buddy){const sx=ai.buddy.g.position.x-cat.g.position.x,sz=ai.buddy.g.position.z-cat.g.position.z;cat.g.rotation.y=Math.atan2(sx,sz);if(ai.mode==='cuddle'){cat.g.position.x+=sx*dt*.08;cat.g.position.z+=sz*dt*.08;}if(ai.mode==='wrestle')cat.g.rotation.z=Math.sin(now*.018+cat.phase)*.2;}
 });women.forEach(w=>{blinkCharacter(w.faceEyes,w.blinkState,now);
  // Subtle gaze shifts toward conversation partners, nearby cats/player, and occasional surroundings.
  if(!w.motion.gaze){w.motion.gaze={x:0,y:0,targetX:0,targetY:0,next:now+1+Math.random()*2};}
