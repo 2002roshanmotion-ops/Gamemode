@@ -1270,9 +1270,9 @@ function updateCityTraffic(dt,now){
     for(let k=0;k<480;k++){const q=k/480,d=trafficLoop.getPointAt(q).distanceTo(endpoint);if(d<best){best=d;bestProgress=q;}}
     // Merge a short distance ahead along the perimeter, making a direct
     // corner turn instead of a long sweeping loop.
-    bestProgress=(bestProgress+2.5/trafficLoopLength)%1;
+    bestProgress=(bestProgress+6/trafficLoopLength)%1;
     const loopPoint=trafficLoop.getPointAt(bestProgress),loopTangent=trafficLoop.getTangentAt(bestProgress);
-    // Right-hand side of the clockwise perimeter lane.
+    // Merge onto the perimeter by turning left from the centre road.
     const end=new THREE.Vector3(loopPoint.x-loopTangent.z*1.65,.025,loopPoint.z+loopTangent.x*1.65);
     const start=car.position.clone(),startTangent=new THREE.Vector3(0,0,item.direction>0?-1:1).normalize();
     const endTangent=loopTangent.clone().normalize();
