@@ -1658,7 +1658,7 @@ cityCats.forEach((cat,i)=>{
   ai.mode=playerRunning?'startle':'curious';ai.timer=playerRunning?.45+Math.random()*.45:1.1+Math.random()*2;
   ai.alertCooldown=playerRunning?4:2.8;
  }
- if(ai.mode==='playerPlay'&&ai.timer<=0){ai.mode='roll';ai.timer=1;ai.rollAfterPlay=true;ai.alertCooldown=2;}if(ai.mode==='roll'&&ai.rollAfterPlay&&ai.timer<=0){ai.mode='curious';ai.timer=1.4;ai.rollAfterPlay=false;}if(ai.mode==='startle'&&ai.timer<=0){ai.mode='escape';ai.timer=1.2+Math.random()*.9;}
+ if(ai.mode==='playerPlay'&&ai.timer<=0){ai.mode='roll';ai.timer=3.2;ai.rollAfterPlay=true;ai.rollStarted=now;ai.alertCooldown=2;}if(ai.mode==='roll'&&ai.rollAfterPlay&&ai.timer<=0){ai.mode='curious';ai.timer=1.4;ai.rollAfterPlay=false;ai.rollStarted=null;}if(ai.mode==='startle'&&ai.timer<=0){ai.mode='escape';ai.timer=1.2+Math.random()*.9;}
  if(ai.mode==='escape'&&ai.timer<=0){ai.mode='wander';ai.timer=.5;ai.alertCooldown=2;}
  if(ai.mode==='curious'&&ai.timer<=0){ai.mode=Math.random()<.4?'sniff':'wander';ai.timer=1+Math.random()*2.2;}
  if(ai.timer<=0&&!['startle','escape','curious','play','playerPlay'].includes(ai.mode)){
@@ -1696,16 +1696,16 @@ cityCats.forEach((cat,i)=>{
  const crouch=ai.mode==='startle'||ai.mode==='sniff'||ai.mode==='play'||ai.mode==='pounce';
  const butterflyHop=ai.mode==='butterfly'&&moving?Math.pow(Math.max(0,Math.sin(now*.009+cat.phase*1.7)),1.7)*.58:0;
   const sleepBreath=ai.mode==='sleep'?Math.sin(now*.0022+cat.phase)*.035:0;
-  cat.g.position.y=movingBob+playStand+butterflyHop+(ai.mode==='play'||ai.mode==='chase'||ai.mode==='playerPlay'||ai.mode==='socialCircle'?Math.max(0,Math.sin(now*.012+cat.phase))*.16:ai.mode==='pounce'?Math.max(0,Math.sin(now*.018+cat.phase))*.28:ai.mode==='roll'?Math.abs(Math.sin(now*.009+cat.phase))*.035:sleepBreath);
- cat.g.rotation.z+=((ai.mode==='play'||ai.mode==='chase'||ai.mode==='playerPlay'||ai.mode==='socialCircle'||ai.mode==='wrestle'?Math.sin(now*.014+cat.phase)*.12:ai.mode==='sleep'?.06:ai.mode==='cuddle'?.18:ai.mode==='roll'?Math.sin(now*.01+cat.phase)*.65:ai.mode==='pounce'?Math.sin(now*.02+cat.phase)*.22:0)-cat.g.rotation.z)*Math.min(1,dt*4);
+  cat.g.position.y=movingBob+playStand+butterflyHop+(ai.mode==='play'||ai.mode==='chase'||ai.mode==='playerPlay'||ai.mode==='socialCircle'?Math.max(0,Math.sin(now*.012+cat.phase))*.16:ai.mode==='pounce'?Math.max(0,Math.sin(now*.018+cat.phase))*.28:ai.mode==='roll'&&ai.rollAfterPlay?-.12+Math.abs(Math.sin((3.2-ai.timer)*3.8+cat.phase))*.08:ai.mode==='roll'?Math.abs(Math.sin(now*.009+cat.phase))*.035:sleepBreath);
+ cat.g.rotation.z+=((ai.mode==='play'||ai.mode==='chase'||ai.mode==='playerPlay'||ai.mode==='socialCircle'||ai.mode==='wrestle'?Math.sin(now*.014+cat.phase)*.12:ai.mode==='sleep'?.06:ai.mode==='cuddle'?.18:ai.mode==='roll'&&ai.rollAfterPlay?Math.sin((3.2-ai.timer)*2.1+cat.phase)*1.35:ai.mode==='roll'?Math.sin(now*.01+cat.phase)*.65:ai.mode==='pounce'?Math.sin(now*.02+cat.phase)*.22:0)-cat.g.rotation.z)*Math.min(1,dt*4);
  cat.g.rotation.x+=((ai.mode==='escape'?Math.sin(now*.018+cat.phase)*.12:0)-cat.g.rotation.x)*Math.min(1,dt*4);
  cat.legs.forEach(leg=>{
   const front=leg.frontBack===1;
-  const pawLift=(ai.mode==='groom'||ai.mode==='wash'||ai.mode==='play'||ai.mode==='roll')&&front&&leg.side===((Math.sin(now*.003+cat.phase)>0)?-1:1),playPaw=ai.mode==='playerPlay'&&front;
+  const pawLift=(ai.mode==='groom'||ai.mode==='wash'||ai.mode==='play'||ai.mode==='roll')&&front&&leg.side===((Math.sin(now*.003+cat.phase)>0)?-1:1),playPaw=ai.mode==='playerPlay'&&front,rollKick=ai.mode==='roll'&&ai.rollAfterPlay?Math.sin((3.2-ai.timer)*7+cat.phase+leg.side)*.8:0;
    const sleepTuck=ai.mode==='sleep'?(front?-.62:.78):0;
    const butterflyPaw=ai.mode==='butterfly'&&moving&&front?Math.max(0,Math.sin(now*.018+cat.phase+leg.side))*-.8:0;
   const legSwing=moving?walk*(leg.side===leg.frontBack?1:-1):ai.mode==='play'||ai.mode==='playerPlay'?Math.sin(now*.017+cat.phase+leg.side)*.4:0;
-  leg.pivot.rotation.x=ai.mode==='sleep'?sleepTuck:playPaw?(-1.12+Math.sin(now*.015+cat.phase+leg.side)*.22):pawLift?-.95:butterflyPaw||legSwing;
+  leg.pivot.rotation.x=ai.mode==='sleep'?sleepTuck:playPaw?(-1.12+Math.sin(now*.015+cat.phase+leg.side)*.22):rollKick||pawLift?-.95+rollKick:butterflyPaw||legSwing;
   leg.pivot.rotation.z=ai.mode==='sleep'?leg.side*.12:ai.mode==='play'?leg.side*.15:ai.mode==='playerPlay'?leg.side*(.28+Math.sin(now*.014+cat.phase)*.18):0;
  });
  cat.head.rotation.y=(ai.mode==='curious'||ai.mode==='startle'?Math.sin(now*.006+cat.phase)*.08:Math.sin(now*.002+cat.phase)*.13);
