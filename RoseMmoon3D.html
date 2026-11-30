@@ -1137,11 +1137,14 @@ buildPerimeterZebra(56,8,'vertical');
 buildPerimeterZebra(0,-86,'horizontal');
 buildPerimeterSignal(62,8,Math.PI,0);
 buildPerimeterSignal(0,-94,Math.PI/2,10);
-// Exactly two centre-road crossings, each with a zebra crossing and traffic signal.
+// Exactly two centre-road crossings. Put a signal on each roadside,
+// facing opposite traffic directions, with one shared phase per crossing.
 const centreCrossingZ=[17,-55];
 centreCrossingZ.forEach((z,i)=>{
  buildPerimeterZebra(0,z,'vertical');
- buildPerimeterSignal(6.8,z,Math.PI/2,i*4);
+ const sharedOffset=i*4;
+ buildPerimeterSignal(-6.8,z,-Math.PI/2,sharedOffset);
+ buildPerimeterSignal(6.8,z,Math.PI/2,sharedOffset);
 });
 function updateCrossingSignals(now){trafficSignalMaterials.forEach(signal=>{const phase=trafficPhase(signal.crossing,now),red=phase==='red',amber=phase==='amber',green=phase==='green';signal.red.emissive.setHex(red?0xff1600:0x160000);signal.red.color.setHex(red?0xff3030:0x551010);signal.amber.emissive.setHex(amber?0xffb000:0x160d00);signal.amber.color.setHex(amber?0xffc12e:0x4a3100);signal.green.emissive.setHex(green?0x16ff35:0x001a00);signal.green.color.setHex(green?0x42ff68:0x103d18);});}
 for(let i=0;i<6;i++){
