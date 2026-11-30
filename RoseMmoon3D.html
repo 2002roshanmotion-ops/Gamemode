@@ -1133,7 +1133,7 @@ for(const side of [-1,1]){
  AB.add(tube(thumbPath,.011,8),skin,null);
  AB.add(Sph(.012,8,6),skin,T(side*.072,-.89,.04));
  AB.flush();
- limbs.push({legPivot,armPivot,side});
+ limbs.push({legPivot,armPivot,side,hipY:legPivot.position.y});
 }
 
 // Hair: crown, side-swept bangs, big side volume, long wavy back hair with highlights, flowing side locks, ringlets, rose with pearl sprays
@@ -1765,7 +1765,7 @@ limbs.forEach(l=>{
  const lift=moving?gaitLift*(input.run?.045:.025):0;
  l.legPivot.rotation.x=swing;
  l.legPivot.rotation.z=moving?Math.sin(gait)*.035*l.side:Math.sin(now*.0012)*.004*l.side;
- l.legPivot.position.y=.55+lift;
+ l.legPivot.position.y=l.hipY+lift;   // keep each leg on its own hip height (the detailed player's hips are at 1.12, not 0.55)
  l.armPivot.rotation.x=moving?-swing*(input.run?1.05:.92):Math.sin(now*.0015)*.014*l.side;
  l.armPivot.rotation.z=moving?Math.sin(gait*.5)*.045*l.side:Math.sin(now*.0014)*.01*l.side;
 });
