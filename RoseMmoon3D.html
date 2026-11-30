@@ -225,16 +225,7 @@ function makeShopShell(cx,cy,cz,w,h,d,wallColor){
  // Physical colliders match the wall geometry; the center doorway is intentionally clear.
  makeStaticCollider(cx-w/2+.14,cy,cz,.28,h,d);makeStaticCollider(cx+w/2-.14,cy,cz,.28,h,d);makeStaticCollider(cx,cy,back+.14,w,h,.28);
  makeStaticCollider(cx-w/2+segW/2,cy,front-.14,segW,h,.28);makeStaticCollider(cx+w/2-segW/2,cy,front-.14,segW,h,.28);
- // Glazed display windows with opaque lintels/sills and narrow gold mullions.
- for(const side of [-1,1]){
-  const wx=cx+side*3.55,wy=cy-.65;
-  // Slightly wider display glazing, extended toward each store's outer side.
-  block(3.25,1.55,.16,wall,wx,cy+h/2-.78,front+.015);
-  block(3.25,1.15,.16,wall,wx,cy-h/2+.58,front+.015);
-  block(.78,5.2,.16,wall,wx-side*2.15,wy,front+.015);block(.78,5.2,.16,wall,wx+side*2.15,wy,front+.015);
-  const pane=new THREE.Mesh(new THREE.BoxGeometry(3.15,5.0,.045),glassPanel);pane.position.set(wx,wy,front+.105);scene.add(pane);
-  block(.07,5.05,.11,gold,wx-1.6,wy,front+.14);block(.07,5.05,.11,gold,wx+1.6,wy,front+.14);
- }
+ // Front display windows removed; keep the solid wall sections and store shell intact.
  // Interior floor, trim, and a ceiling/roof slab; shop remains open through its doorway.
  block(w-.45,.12,d-.45,floor,cx,.06,cz);makeStaticCollider(cx,.08,cz,w-.45,.16,d-.45);
  block(w+.3,.38,d+.3,roof,cx,cy+h/2+.19,cz);
