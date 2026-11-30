@@ -1331,7 +1331,7 @@ function updateCrossingSignals(now){trafficSignalMaterials.forEach(signal=>{cons
 for(let i=0;i<6;i++){
  const car=makeCityCar(trafficColors[i][0],trafficColors[i][1]);
  car.scale.setScalar(1.08);scene.add(car);
- cityTraffic.push({group:car,kind:'loop',progress:i/6,lane:1.65,cruise:7.2+Math.random()*3.2,speedNow:0,direction:1});
+ const cruise=7.2+Math.random()*3.2;cityTraffic.push({group:car,kind:'loop',progress:i/6,lane:1.65,cruise,speedNow:cruise,direction:1});
 }
 // Cars on the tunnel boulevard use opposite lanes and smoothly turn around at the open ends.
 for(let i=0;i<2;i++){
@@ -1400,7 +1400,7 @@ function updateCityTraffic(dt,now){
   const obstacleAhead=obstacleGap<obstacleStopGap+10;
   const obstacleStopDistance=obstacleAhead?Math.max(0,obstacleGap-obstacleStopGap):Infinity;
   const stopDistance=Math.min(crossingStopDistance,obstacleStopDistance);
-  const shouldBrake=Number.isFinite(stopDistance);
+  const shouldBrake=item.kind!=='loop'&&Number.isFinite(stopDistance);
   // Distance-based braking keeps the front bumper behind the zebra/obstacle.
   const safeApproachSpeed=shouldBrake?Math.sqrt(Math.max(0,2*7.5*stopDistance)):item.cruise;
   const targetSpeed=Math.min(item.cruise,safeApproachSpeed);
@@ -1423,7 +1423,7 @@ function updateCityTraffic(dt,now){
    item.progress=(item.progress+(item.speedNow/trafficLoopLength)*dt)%1;
    p=trafficLoop.getPointAt(item.progress);tangent=trafficLoop.getTangentAt(item.progress);
    // Each eligible junction is a random route choice: branch inward or keep looping.
-   const junction=Math.abs(p.x)<1.8&&(Math.abs(p.z-26)<2.8||Math.abs(p.z+86)<2.8);
+   const junction=false; // Perimeter cars stay on the loop instead of exiting into the centre road.
    const lapComplete=!Number.isFinite(item.centerLapRemaining)||item.centerLapRemaining<=0;
    if(junction&&lapComplete&&item.speedNow>1&&Math.random()<dt*.58){
     const atFront=p.z>0,direction=atFront?1:-1;
