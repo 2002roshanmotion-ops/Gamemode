@@ -1032,9 +1032,18 @@ for(const side of [-1,1]){
  bowB(AB,side*.075,-.06,.035,1.0,side*Math.PI/2,outfit,outfitL,.2);
  ringB(AB,.048,.011,-.66,goldTrim);
  for(let k=0;k<10;k++){const a=k/10*Math.PI*2;AB.add(Sph(.011,8,6),k%3===0?gem:pearl,T(Math.cos(a)*.054,-.7,Math.sin(a)*.054))}
- AB.add(Sph(.05,12,10),skin,T(0,-.8,.01,.85,1.1,.55));
- for(let f=0;f<4;f++)AB.add(new THREE.CapsuleGeometry(.012,.05,4,7),skin,T((f-1.5)*.024,-.9,.02,1,1,1,0,0,(f-1.5)*-.1));
- AB.add(new THREE.CapsuleGeometry(.013,.04,4,7),skin,T(side*.045,-.8,.03,1,1,1,0,0,side*-.6));
+ // Hand upgrade: palm with individually shaped, slightly curved fingers and a separated thumb.
+ AB.add(Sph(.05,16,12),skin,T(0,-.8,.012,.9,1.08,.62));
+ const fingerWidths=[.0095,.0105,.0095,.008];
+ for(let f=0;f<4;f++){
+  const x=(f-1.5)*.022,reach=[.112,.135,.125,.105][f],spread=(f-1.5)*.012;
+  const path=[V3(x,-.855,.028),V3(x+spread*.35,-.895,.038),V3(x+spread,-.855-reach*.72,.04),V3(x+spread*1.15,-.855-reach,.032)];
+  AB.add(tube(path,fingerWidths[f],8),skin,null);
+  AB.add(Sph(fingerWidths[f]*1.25,8,6),skin,T(path[2].x,path[2].y,path[2].z,1,1,1));
+ }
+ const thumbPath=[V3(side*.032,-.82,.035),V3(side*.055,-.84,.04),V3(side*.072,-.89,.04),V3(side*.08,-.925,.032)];
+ AB.add(tube(thumbPath,.011,8),skin,null);
+ AB.add(Sph(.012,8,6),skin,T(side*.072,-.89,.04));
  AB.flush();
  limbs.push({legPivot,armPivot,side});
 }
