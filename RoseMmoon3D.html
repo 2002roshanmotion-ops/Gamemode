@@ -1309,13 +1309,13 @@ function updateCityTraffic(dt,now){
   });
  }
 }
-player.position.set(0,0,3);
+// Spawn beside the centre road on the pavement, not in the driving lane.\n player.position.set(7.5,0,3);
 if(physicsWorld){
  playerBody=new CANNON.Body({mass:1,material:physicsMaterials.player,linearDamping:.015,angularDamping:1,fixedRotation:true});
  playerBody.addShape(new CANNON.Cylinder(.34,.34,.9,12),new CANNON.Vec3(0,0,0));
  playerBody.addShape(new CANNON.Sphere(.34),new CANNON.Vec3(0,.45,0));
  playerBody.addShape(new CANNON.Sphere(.34),new CANNON.Vec3(0,-.45,0));
- playerBody.position.set(0,.85,3);playerBody.updateMassProperties();physicsWorld.addBody(playerBody);
+ playerBody.position.set(7.5,.85,3);playerBody.updateMassProperties();physicsWorld.addBody(playerBody);
 }
 // touch + keyboard movement
 const input={x:0,y:0,run:false,jump:false};let jumpVelocity=0;let cameraYaw=0,cameraPitch=.28,cameraDistance=11,lookPointer=null,lastLookX=0,lastLookY=0;let cameraSensitivity=.008,invertCameraY=false;const changeZoom=delta=>{cameraDistance=THREE.MathUtils.clamp(cameraDistance+delta,5.5,19)};
