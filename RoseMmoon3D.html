@@ -1212,12 +1212,40 @@ function makeCityCar(color,accentColor){
  add(new THREE.BoxGeometry(specs.cab[0]*.88,.035,specs.cab[2]*.72),blackGloss,0,specs.cabY+specs.cab[1]*.52,-.12);
  if(style===3||style===4){add(new THREE.BoxGeometry(1.65,.055,.08),chromeMat,-.72,2.08,-.65);add(new THREE.BoxGeometry(1.65,.055,.08),chromeMat,.72,2.08,-.65);}
  if(style===1||style===2){add(new THREE.BoxGeometry(1.5,.1,.22),bodyMat,0,1.48,-1.9);add(new THREE.BoxGeometry(1.35,.08,.1),chromeMat,0,1.52,-1.82);}
+ // Sculpted premium exterior accents: wheel-arch lips, lower side skirts, hood creases and bumper splitters.
+ const archMat=new THREE.MeshPhysicalMaterial({color:accentColor,metalness:.72,roughness:.24,clearcoat:.65});
+ const archCurve=(side,z)=>{const points=[];for(let k=0;k<=18;k++){const a=Math.PI*k/18;points.push(new THREE.Vector3(side*1.13,.47+Math.sin(a)*.49,z+Math.cos(a)*.51));}const curve=new THREE.CatmullRomCurve3(points);const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,24,.045,8,false),archMat);tube.castShadow=true;car.add(tube);};
+ for(const z of [-1.48,1.48])for(const side of [-1,1])archCurve(side,z);
+ // Low aerodynamic side skirts and sculpted front/rear lower valances.
+ for(const side of [-1,1]){
+  add(new THREE.BoxGeometry(.11,.2,2.55),blackGloss,side*1.08,.39,-.12);
+  add(new THREE.BoxGeometry(.055,.055,2.6),chromeMat,side*1.12,.32,-.12);
+  // Two crisp hood character lines and door lower crease.
+  for(const x of [-.58,.58])add(new THREE.BoxGeometry(.045,.028,1.42),chromeMat,x,.93,1.47);
+  add(new THREE.BoxGeometry(.035,.045,2.65),trimMat,side*1.095,.69,-.12);
+ }
+ add(new THREE.BoxGeometry(1.82,.1,.24),blackGloss,0,.38,2.34);
+ add(new THREE.BoxGeometry(1.72,.08,.18),chromeMat,0,.35,2.39);
+ add(new THREE.BoxGeometry(1.78,.14,.28),blackGloss,0,.38,-2.31);
+ // Layered LED signatures, inner projector lenses and corner reflectors.
+ for(const side of [-1,1]){
+  const projector=new THREE.Mesh(new THREE.SphereGeometry(.095,16,12),headLED);projector.scale.set(1,.72,.48);projector.position.set(side*.72,.92,2.315);car.add(projector);
+  const reflector=add(new THREE.BoxGeometry(.12,.09,.06),chromeMat,side*.94,.78,2.3);
+  reflector.rotation.z=side*.12;
+  add(new THREE.BoxGeometry(.3,.035,.045),chromeMat,side*.72,1.02,2.29);
+  // Sculpted mirror stalk and glossy mirror shell.
+  add(new THREE.BoxGeometry(.08,.16,.14),blackGloss,side*1.15,1.36,.52);
+  add(new THREE.BoxGeometry(.25,.13,.2),bodyMat,side*1.27,1.43,.53);
+  add(new THREE.BoxGeometry(.19,.075,.14),windowGlass,side*1.29,1.43,.55);
+ }
+ // Distinct rear diffuser fins and exhaust surrounds.
+ for(let fin=-2;fin<=2;fin++)add(new THREE.BoxGeometry(.055,.16,.2),blackGloss,fin*.28,.38,-2.29);
  // Detailed alloy wheels with visible spokes and brake discs; preserve steering animation.
  for(const pivot of car.userData.steeringWheels||[]){
   const side=pivot.position.x<0?-1:1;
   const disc=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.06,24),blackGloss);disc.rotation.z=Math.PI/2;disc.position.x=side*.015;pivot.add(disc);
   const rim=new THREE.Mesh(new THREE.CylinderGeometry(.255,.255,.08,24),chromeMat);rim.rotation.z=Math.PI/2;pivot.add(rim);
-  for(let spoke=0;spoke<10;spoke++){const a=spoke*Math.PI/5,bar=new THREE.Mesh(new THREE.BoxGeometry(.035,.19,.055),chromeMat);bar.position.y=Math.cos(a)*.13;bar.position.z=Math.sin(a)*.13;bar.rotation.x=-a;pivot.add(bar);}
+  for(let spoke=0;spoke<10;spoke++){const a=spoke*Math.PI/5,bar=new THREE.Mesh(new THREE.BoxGeometry(.035,.19,.055),chromeMat);bar.position.y=Math.cos(a)*.13;bar.position.z=Math.sin(a)*.13;bar.rotation.x=-a;pivot.add(bar);}const outerLip=new THREE.Mesh(new THREE.TorusGeometry(.31,.025,8,28),chromeMat);outerLip.rotation.y=Math.PI/2;pivot.add(outerLip);const caliper=new THREE.Mesh(new THREE.BoxGeometry(.09,.24,.12),M(0xe43b50,.34,.3));caliper.position.set(side*.11,.18,.18);pivot.add(caliper);
  }
  // Dual polished exhaust tips.
  for(const side of [-1,1]){const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.16,16),chromeMat);exhaust.rotation.x=Math.PI/2;exhaust.position.set(side*.42,.42,-2.36);car.add(exhaust);}
