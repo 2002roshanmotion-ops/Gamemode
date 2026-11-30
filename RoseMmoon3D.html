@@ -1132,7 +1132,7 @@ function buildPerimeterSignal(x,z,faceYaw,offset){
    const lens=new THREE.Mesh(new THREE.SphereGeometry(.145,20,16),m);lens.position.set(0,y,.33);signal.add(lens);lights.push(m);
   }
   const cap=new THREE.Mesh(new THREE.BoxGeometry(.76,.12,.5),housing);cap.position.y=.88;signal.add(cap);
-  const mounting=new THREE.Mesh(new THREE.BoxGeometry(.12,.5,.12),poleMat);mounting.position.set(0,-.12,-.3);signal.add(mounting);
+  // Removed bulky side mounting box.
   trafficSignalMaterials.push({crossing,red:lights[0],amber:lights[1],green:lights[2]});
  }
 }
