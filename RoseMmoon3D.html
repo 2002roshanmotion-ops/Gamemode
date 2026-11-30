@@ -1331,7 +1331,7 @@ function updateCrossingSignals(now){trafficSignalMaterials.forEach(signal=>{cons
 for(let i=0;i<6;i++){
  const car=makeCityCar(trafficColors[i][0],trafficColors[i][1]);
  car.scale.setScalar(1.08);scene.add(car);
- const cruise=7.2+Math.random()*3.2;cityTraffic.push({group:car,kind:'loop',progress:i/6,lane:1.65,cruise,speedNow:cruise,direction:1});
+ const cruise=8.4;cityTraffic.push({group:car,kind:'loop',progress:i/6,lane:1.65,cruise,speedNow:cruise,direction:1});
 }
 // Cars on the tunnel boulevard use opposite lanes and smoothly turn around at the open ends.
 for(let i=0;i<2;i++){
@@ -1400,7 +1400,7 @@ function updateCityTraffic(dt,now){
   const obstacleAhead=obstacleGap<obstacleStopGap+10;
   const obstacleStopDistance=obstacleAhead?Math.max(0,obstacleGap-obstacleStopGap):Infinity;
   const stopDistance=Math.min(crossingStopDistance,obstacleStopDistance);
-  const shouldBrake=item.kind!=='loop'&&Number.isFinite(stopDistance);
+  const shouldBrake=item.kind==='straight'&&Number.isFinite(stopDistance);
   // Distance-based braking keeps the front bumper behind the zebra/obstacle.
   const safeApproachSpeed=shouldBrake?Math.sqrt(Math.max(0,2*7.5*stopDistance)):item.cruise;
   const targetSpeed=Math.min(item.cruise,safeApproachSpeed);
@@ -1480,7 +1480,7 @@ function updateCityTraffic(dt,now){
     const start=car.position.clone(),startTangent=new THREE.Vector3(0,0,item.direction>0?-1:1).normalize();
     const endTangent=loopTangent.clone().normalize();
     // Compact connector; do not swing wide across the road.
-    const joinHandle=1.6;
+    const joinHandle=5.5;
     item.kind='turn';item.turnCurve=new THREE.CubicBezierCurve3(
      start,
      start.clone().addScaledVector(startTangent,joinHandle),
