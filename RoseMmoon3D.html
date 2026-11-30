@@ -1748,6 +1748,15 @@ cityCats.forEach((cat,i)=>{
  cat.tail.rotation.y=Math.sin(now*.003+cat.phase)*.32+(ai.mode==='playerPlay'?Math.sin(now*.022+cat.phase)*.85:ai.mode==='socialCircle'?Math.sin(now*.018+cat.phase)*.7:ai.mode==='play'?Math.sin(now*.016+cat.phase)*.55:ai.mode==='pounce'?Math.sin(now*.02+cat.phase)*.4:ai.mode==='butterfly'?Math.sin(now*.014+cat.phase)*.3:0);
  cat.tail.rotation.z=Math.sin(now*.005+cat.phase)*.2+(ai.mode==='curious'?.18:ai.mode==='startle'?.3:ai.mode==='roll'?Math.sin(now*.01+cat.phase)*.5:ai.mode==='sleep'?.12:0);cat.ears&&cat.ears.forEach((ear,j)=>{ear.mesh.rotation.z=ear.baseZ+Math.sin(now*.006+cat.phase+j*2.4)*.055+(ai.mode==='startle'?ear.side*.12:ai.mode==='sleep'?-.08:ai.mode==='butterfly'?ear.side*.08:0)});if(ai.mode==='sleep'){cat.eyes.forEach(e=>{e.scale.y=.008});cat.wasSleeping=true;}else if(cat.wasSleeping){cat.eyes.forEach(e=>{e.scale.y=e.userData.openScaleY});cat.wasSleeping=false;}blinkCatEyes(cat.eyes,cat.blinkState,now);if(ai.mode==='rubPlayer'&&playerGap<1.25)cat.g.rotation.y=Math.atan2(player.position.x-cat.g.position.x,player.position.z-cat.g.position.z)+Math.PI;if(['greet','paw','cuddle','wrestle'].includes(ai.mode)&&ai.buddy){const sx=ai.buddy.g.position.x-cat.g.position.x,sz=ai.buddy.g.position.z-cat.g.position.z;cat.g.rotation.y=Math.atan2(sx,sz);if(ai.mode==='cuddle'){cat.g.position.x+=sx*dt*.08;cat.g.position.z+=sz*dt*.08;}if(ai.mode==='wrestle')cat.g.rotation.z=Math.sin(now*.018+cat.phase)*.2;}
 });women.forEach(w=>{blinkCharacter(w.faceEyes,w.blinkState,now);
+ // Subtle gaze shifts toward conversation partners, nearby cats/player, and occasional surroundings.
+ if(!w.motion.gaze){w.motion.gaze={x:0,y:0,targetX:0,targetY:0,next:now+1+Math.random()*2};}
+ const gaze=w.motion.gaze;let gazeTarget=null;
+ if(w.chat){const partner=w.chat.a===w?w.chat.b:w.chat.a;gazeTarget=partner?.g.position;}
+ else if(w.catReact?.remaining>0&&nearest){gazeTarget=nearest.g.position;}
+ else if(Math.hypot(player.position.x-w.g.position.x,player.position.z-w.g.position.z)<7)gazeTarget=player.position;
+ if(gazeTarget){const dx=gazeTarget.x-w.g.position.x,dz=gazeTarget.z-w.g.position.z,yaw=w.g.rotation.y;gaze.targetX=THREE.MathUtils.clamp(dx*Math.cos(yaw)-dz*Math.sin(yaw),-.65,.65)*.035;gaze.targetY=THREE.MathUtils.clamp((gazeTarget.y||1.2)-1.7,-.5,.5)*.018;}
+ else if(now>gaze.next){gaze.targetX=(Math.random()-.5)*.035;gaze.targetY=(Math.random()-.5)*.018;gaze.next=now+1.1+Math.random()*3.2;}
+ gaze.x+=(gaze.targetX-gaze.x)*Math.min(1,dt*5);gaze.y+=(gaze.targetY-gaze.y)*Math.min(1,dt*4);w.faceEyes.forEach((eye,idx)=>{eye.position.x=(idx===0?-.105:.105)+gaze.x;eye.position.y=2.275+gaze.y;});
  // Girls notice cats only when one wanders into their nearby personal area.
  if(!w.catReact){w.catReact={cooldown:0,remaining:0,baseYaw:0,catYaw:0,kind:0};}
  const cr=w.catReact;cr.cooldown=Math.max(0,cr.cooldown-dt);
