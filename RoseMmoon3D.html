@@ -948,9 +948,13 @@ let neck=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.16,12),skin);neck.p
 let collar=new THREE.Mesh(new THREE.TorusGeometry(.13,.025,8,20),M(0xffe6f2));collar.position.set(0,1.48,.015);body.add(collar);
 let waist=new THREE.Mesh(new THREE.TorusGeometry(.205,.025,8,24),M(0xe8a4c8));waist.position.set(0,.94,0);body.add(waist);
 for(let side of [-1,1]){let pleat=new THREE.Mesh(new THREE.ConeGeometry(.065,.36,5),M(0xffffff,.1));pleat.position.set(side*.16,.76,.18);pleat.scale.set(.7,1,.25);body.add(pleat)}
-let limbs=[];for(let side of [-1,1]){
- let legPivot=new THREE.Group();legPivot.position.set(side*.14,.55,0);g.add(legPivot);
- let thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.22,4,8),skin);thigh.position.y=-.17;legPivot.add(thigh);
+let limbs=[];
+// Smooth hip bridge beneath the skirt so both legs visibly connect to the body.
+let pelvis=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),skin);pelvis.position.set(0,.51,.005);pelvis.scale.set(.205,.145,.125);body.add(pelvis);
+for(let side of [-1,1]){
+ let legPivot=new THREE.Group();legPivot.position.set(side*.125,.56,0);g.add(legPivot);
+ // Wider upper thighs overlap the pelvis bridge instead of starting as detached sticks.
+ let thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.092,.25,5,10),skin);thigh.position.y=-.155;legPivot.add(thigh);
  let knee=new THREE.Mesh(new THREE.SphereGeometry(.073,10,8),skin);knee.position.y=-.34;legPivot.add(knee);
  let calf=new THREE.Mesh(new THREE.CapsuleGeometry(.06,.23,4,8),skin);calf.position.y=-.49;legPivot.add(calf);
  // Layered low-profile fashion sneaker: shaped upper, rounded toe, sole, heel and instep strap.
