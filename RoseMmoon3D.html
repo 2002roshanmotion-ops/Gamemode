@@ -1182,8 +1182,9 @@ function updateCityTraffic(dt,now){
     );
     const toCrossing=(crossing.z-car.position.z)*forwardZ-6.2;
     const mustStop=phase==='red'||phase==='amber'||occupied;
-    if(mustStop&&Math.abs(car.position.x)<5.2&&toCrossing>0&&toCrossing<30){
-     crossingStopDistance=Math.min(crossingStopDistance,toCrossing);
+    // Both boulevard lanes obey the signal and hold before the zebra crossing.
+    if(mustStop&&Math.abs(car.position.x)<5.2&&toCrossing>0&&toCrossing<34){
+     crossingStopDistance=Math.min(crossingStopDistance,Math.max(0,toCrossing));
     }
    }
   }
@@ -1208,7 +1209,10 @@ function updateCityTraffic(dt,now){
   // Distance-based braking keeps the front bumper behind the zebra/obstacle.
   const safeApproachSpeed=shouldBrake?Math.sqrt(Math.max(0,2*7.5*stopDistance)):item.cruise;
   const targetSpeed=Math.min(item.cruise,safeApproachSpeed);
-  item.speedNow+=(targetSpeed-item.speedNow)*Math.min(1,dt*(shouldBrake?5.5:1.15));
+  item.speedNow+=(targetSpeed-item.speedNow)*Math.min(1,dt*(shouldBrake?7.5:1.15));
+  // Hold firmly at the stop line: do not let speed easing creep through red/amber.
+  if(shouldBrake&&stopDistance<.45)item.speedNow=0;
+  if(item.speedNow<.08)item.speedNow=0;
   const moving=item.speedNow>.22;
   car.userData.brakeLights.forEach(light=>{light.material.emissiveIntensity=shouldBrake?2.4:.65;light.material.color.setHex(shouldBrake?0xff102c:0xff3158);});
   if(item.kind==='loop'){
