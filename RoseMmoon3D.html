@@ -1112,7 +1112,7 @@ const trafficLoopLength=trafficLoop.getLength();
 // Five signalized pedestrian crossings spaced along the centre boulevard.
 // Remove the old centre-road zebra crossings and relocate signals to two perimeter corners.
 const pedestrianCrossings=[];
-const perimeterTrafficCrossings=[{x:56,z:8,offset:0},{x:0,z:-86,offset:10}];
+const perimeterTrafficCrossings=[{x:56,z:8,offset:0}];
 function trafficPhase(crossing,now){const t=((now/1000+crossing.offset)%20+20)%20;return t<11?'green':t<14?'amber':'red';}
 function pedestrianWalkOpen(crossing,now){return trafficPhase(crossing,now)==='red';}
 const trafficSignalMaterials=[],pedestrianSignalMaterials=[];
