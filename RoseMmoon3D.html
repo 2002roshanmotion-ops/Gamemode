@@ -1201,6 +1201,44 @@ function makeCityCar(color,accentColor){
  car.userData.wheels=car.userData.wheels||[];car.userData.brakeLights=brakeLights;car.userData.turnIndicators=turnIndicators;car.userData.phase=Math.random()*Math.PI*2;
  return car;
 }
+// Store-front customer parking: paved bays, marked stalls, shared drive aisle,
+// and a short driveway connection into the perimeter boulevard on each side.
+function buildStoreParking(cx,side){
+ const asphalt=M(0x77727d,.94),curb=M(0xd9c5d3,.78),stripe=M(0xfff4fa,.65),walk=M(0xe7b4d0,.8);
+ const lotZ=-11.8,lotW=23,lotD=14,lotFront=lotZ+lotD/2,lotBack=lotZ-lotD/2;
+ const plane=(w,d,mat,x,z,y=.04)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m;};
+ // Broad paved parking apron directly in front of each store, separated from its entrance by a pedestrian walkway.
+ plane(lotW,lotD,asphalt,cx,lotZ,.035);
+ plane(lotW,.9,walk,cx,lotBack-.5,.055);
+ // Low curbs frame the lot without blocking cars or pedestrians.
+ block(lotW,.16,.22,curb,cx,.12,lotFront);
+ block(lotW,.16,.22,curb,cx,.12,lotBack);
+ block(.22,.16,lotD,curb,cx-lotW/2,.12,lotZ);
+ block(.22,.16,lotD,curb,cx+lotW/2,.12,lotZ);
+ // Six clearly marked bays facing the shop; leave a wide shared aisle at the front.
+ const bayW=3.45,stallDepth=6.3,stallStart=lotBack+.35;
+ for(let i=0;i<6;i++){
+  const bx=cx-lotW/2+.45+i*bayW;
+  block(.075,.025,stallDepth,stripe,bx,.075,stallStart+stallDepth/2);
+ }
+ block(lotW-1,.025,.075,stripe,cx,.075,stallStart);
+ block(lotW-1,.025,.075,stripe,cx,.075,stallStart+stallDepth);
+ // Driveway smoothly joins the lot's front aisle to the side lane of the perimeter road.
+ const driveZ=lotFront+1.8,driveW=5.2;
+ plane(12.5,driveW,asphalt,cx+side*6.25,driveZ,.04);
+ plane(8.8,driveW,asphalt,cx+side*15.1,driveZ,.04);
+ // Extend to the boulevard's inner edge and overlap the asphalt slightly for a seamless junction.
+ plane(5.5,driveW,asphalt,side*53.4,driveZ,.045);
+ // A short pedestrian path leads from the boutique doors to the parking apron.
+ plane(5.2,3.3,walk,cx,-20.15,.06);
+ // Park a few premium vehicles in bays, static and safely out of the traffic lane.
+ const parkedColors=[[0xe84f91,0xffd4e7],[0xeee8f0,0xd9a34e],[0x8266b4,0xf3d5ff],[0x4f9ca5,0xd8f7f1]];
+ [0,2,4].forEach((slot,k)=>{
+  const car=makeCityCar(parkedColors[(k+(side<0?1:0))][0],parkedColors[(k+(side<0?1:0))][1]);
+  car.scale.setScalar(.9);car.position.set(cx-lotW/2+.45+bayW*(slot+.55),.03,stallStart+stallDepth*.62);car.rotation.y=Math.PI;car.userData.parked=true;scene.add(car);
+ });
+}
+buildStoreParking(30.3,1);buildStoreParking(-30.3,-1);
 const trafficColors=[[0xe84f91,0xffd4e7],[0xeee8f0,0xd9a34e],[0x8266b4,0xf3d5ff],[0x4f9ca5,0xd8f7f1],[0xd9a34e,0xfff0c2],[0x454653,0xe9d8e8]]; // Six luxury paint/trim pairings.
 // Sample the exact rounded-rectangle road centreline. Its 8.4-unit corner
 // radius is midway between the asphalt inner/outer radii, so cars follow the
