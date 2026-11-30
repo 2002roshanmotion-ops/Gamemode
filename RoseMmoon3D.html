@@ -1226,7 +1226,7 @@ function updateCityTraffic(dt,now){
     const end=new THREE.Vector3(lane,.025,p.z+(direction>0?-9:9));
     const endTangent=new THREE.Vector3(0,0,direction>0?-1:1);
     // Compact junction turn: both endpoints are in the right-hand lane.
-    const joinHandle=3.4;
+    const joinHandle=1.6;
     item.kind='turn';item.turnCurve=new THREE.CubicBezierCurve3(
      start,
      start.clone().addScaledVector(startTangent,joinHandle),
@@ -1269,7 +1269,7 @@ function updateCityTraffic(dt,now){
     const start=car.position.clone(),startTangent=new THREE.Vector3(0,0,item.direction>0?-1:1).normalize();
     const endTangent=loopTangent.clone().normalize();
     // Compact connector; do not swing wide across the road.
-    const joinHandle=3.0;
+    const joinHandle=1.6;
     item.kind='turn';item.turnCurve=new THREE.CubicBezierCurve3(
      start,
      start.clone().addScaledVector(startTangent,joinHandle),
