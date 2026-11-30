@@ -221,7 +221,7 @@ function makeShopShell(cx,cy,cz,w,h,d,wallColor){
  const segW=(w-3.05)/2;
  const doorTop=2.25+4.65/2,headerH=(cy+h/2-doorTop);
  // Modern floor-to-ceiling display glazing on both sides of the entrance.
- const winW=Math.min(5.4,segW-1.5),winH=Math.min(5.8,h-3.2),winY=Math.min(cy+h/2-winH/2-1.1,cy+1.7),winBottom=winY-winH/2,winTop=winY+winH/2;
+ const winW=Math.min(5.4,segW-1.5),winH=Math.min(5.8,h-3.2),winY=Math.min(cy+h/2-winH/2-1.1,cy+.6),winBottom=winY-winH/2,winTop=winY+winH/2;
  const frame=M(0xd9a34e,.24,.72),glass=new THREE.MeshPhysicalMaterial({color:0x9cc9d8,metalness:.18,roughness:.12,transparent:true,opacity:.48,transmission:.18,thickness:.08,side:THREE.DoubleSide});
  for(const side of [-1,1]){
   const sectionCenter=cx+side*(w/2-segW/2),sideW=(segW-winW)/2,lowerH=winBottom,upperH=cy+h/2-winTop;
