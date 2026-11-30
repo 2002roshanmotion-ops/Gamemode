@@ -228,11 +228,12 @@ function makeShopShell(cx,cy,cz,w,h,d,wallColor){
  // Glazed display windows with opaque lintels/sills and narrow gold mullions.
  for(const side of [-1,1]){
   const wx=cx+side*3.55,wy=cy-.65;
-  block(2.75,1.55,.16,wall,wx,cy+h/2-.78,front+.015);
-  block(2.75,1.15,.16,wall,wx,cy-h/2+.58,front+.015);
-  block(.78,5.2,.16,wall,wx-side*1.95,wy,front+.015);block(.78,5.2,.16,wall,wx+side*1.8,wy,front+.015);
-  const pane=new THREE.Mesh(new THREE.BoxGeometry(2.65,5.0,.045),glassPanel);pane.position.set(wx,wy,front+.105);scene.add(pane);
-  block(.07,5.05,.11,gold,wx-1.35,wy,front+.14);block(.07,5.05,.11,gold,wx+1.35,wy,front+.14);
+  // Slightly wider display glazing, extended toward each store's outer side.
+  block(3.25,1.55,.16,wall,wx,cy+h/2-.78,front+.015);
+  block(3.25,1.15,.16,wall,wx,cy-h/2+.58,front+.015);
+  block(.78,5.2,.16,wall,wx-side*2.15,wy,front+.015);block(.78,5.2,.16,wall,wx+side*2.15,wy,front+.015);
+  const pane=new THREE.Mesh(new THREE.BoxGeometry(3.15,5.0,.045),glassPanel);pane.position.set(wx,wy,front+.105);scene.add(pane);
+  block(.07,5.05,.11,gold,wx-1.6,wy,front+.14);block(.07,5.05,.11,gold,wx+1.6,wy,front+.14);
  }
  // Interior floor, trim, and a ceiling/roof slab; shop remains open through its doorway.
  block(w-.45,.12,d-.45,floor,cx,.06,cz);makeStaticCollider(cx,.08,cz,w-.45,.16,d-.45);
