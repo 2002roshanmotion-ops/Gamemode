@@ -878,6 +878,7 @@ function blinkCatEyes(eyes,state,now){
   if(t>=1){eyes.forEach(e=>e.scale.y=e.userData.openScaleY);state.blinkStart=0;state.nextBlink=now+1900+Math.random()*3600;}
  }
 }
+const softLathe=(profile,segments=28,steps=5)=>{const p=[];for(let i=0;i<profile.length-1;i++){const a=profile[i],b=profile[i+1];for(let k=0;k<steps;k++){const t=k/steps,u=t*t*(3-2*t);p.push([a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*t]);}}p.push(profile[profile.length-1]);return new THREE.LatheGeometry(p.map(v=>new THREE.Vector2(v[0],v[1])),segments);};
 function npc(x,z){let g=new THREE.Group();g.position.set(x,0,z);let skin=M(0xffd0bd),hair=M(0x4a2638),dress=M([0xff8fc8,0xf4d4e5,0x9b78bd][Math.floor(Math.random()*3)]);let body=new THREE.Group();g.add(body);let b=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.6,6,10),dress);b.position.y=1.1;body.add(b);let h=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),skin);h.position.y=1.68;body.add(h);let hh=new THREE.Mesh(new THREE.SphereGeometry(.27,16,12),hair);hh.position.set(0,1.78,-.06);body.add(hh);let fringe=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),hair);fringe.position.set(0,1.82,.155);fringe.scale.set(1.25,.62,.48);body.add(fringe);let faceEyes=addAnimeFace(body,{y:1.68,z:.19,scale:.78,skinMat:skin,hairMat:hair,irisMat:M([0x8b3f75,0x4e779c,0x6b8a58,0x7652a0][Math.floor(Math.random()*4)],.22,.05)});let sk=new THREE.Mesh(new THREE.ConeGeometry(.45,.52,12),dress);sk.position.y=.72;body.add(sk);// More complete feminine silhouette: neckline, layered dress, waist detail and shaped limbs.
 let neck=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.16,12),skin);neck.position.set(0,1.88,0);body.add(neck);
 let collar=new THREE.Mesh(new THREE.TorusGeometry(.13,.025,8,20),M(0xffe6f2));collar.position.set(0,1.48,.015);body.add(collar);
@@ -981,7 +982,7 @@ const B=new Batch(playerRig);
 
 // Torso: smooth lathe with a narrow waist and wider hips (flattened front to back); bare midriff, neck, gold waist belt
 // Smoothly interpolated skin silhouette: continuous, softly tapered waist/hip transitions (no stacked-ball look).
-const softLathe=(profile,segments=28,steps=5)=>{const p=[];for(let i=0;i<profile.length-1;i++){const a=profile[i],b=profile[i+1];for(let k=0;k<steps;k++){const t=k/steps,u=t*t*(3-2*t);p.push([a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*t]);}}p.push(profile[profile.length-1]);return new THREE.LatheGeometry(p.map(v=>new THREE.Vector2(v[0],v[1])),segments);};
+
 B.add(softLathe([[.001,.98],[.145,1.0],[.18,1.045],[.19,1.09],[.17,1.14],[.145,1.2],[.137,1.27],[.145,1.34],[.16,1.42],[.172,1.5],[.17,1.59],[.183,1.68],[.195,1.735],[.165,1.79],[.125,1.86],[.085,1.94],[.001,1.98]],32,5),skin,T(0,0,0,1,1,.8));
 B.add(new THREE.CylinderGeometry(.062,.072,.16,14),skin,T(0,2.06,0));
 // Soft anatomical shoulder transitions and clavicle contour, keeping the stylized proportions.
