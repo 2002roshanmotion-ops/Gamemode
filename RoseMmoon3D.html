@@ -1082,7 +1082,7 @@ function makeCityCar(color,accentColor){
   add(new THREE.BoxGeometry(.38,.18,.09),lampMat,side*.72,.82,2.27);
   const rear=add(new THREE.BoxGeometry(.38,.2,.1),tailMat,side*.72,.82,-2.27);brakeLights.push(rear);
   // Amber indicators on all four corners: front and rear, left and right.
-  for(const z of [-2.31,2.31]){const indicatorMat=new THREE.MeshStandardMaterial({color:0x553000,emissive:0x1b0900});const indicator=add(new THREE.BoxGeometry(.22,.13,.075),indicatorMat,side*.91,.84,z);turnIndicators.push(indicatorMat);}
+  for(const z of [-2.31,2.31]){const indicatorMat=new THREE.MeshStandardMaterial({color:0x553000,emissive:0x1b0900});const indicator=add(new THREE.BoxGeometry(.22,.13,.075),indicatorMat,side*.91,.84,z);turnIndicators.push({material:indicatorMat,side});}
   add(new THREE.BoxGeometry(.2,.16,.3),bodyMat,side*1.16,1.18,.68);
  }
  // Front grille, bumpers and mirrors add definition at normal gameplay camera distance.
@@ -1230,9 +1230,9 @@ function updateCityTraffic(dt,now){
   const moving=item.speedNow>.22;
   car.userData.brakeLights.forEach(light=>{light.material.emissiveIntensity=shouldBrake?2.4:.65;light.material.color.setHex(shouldBrake?0xff102c:0xff3158);});
   // Flash all four amber corner indicators while a vehicle is turning.
-  const indicating=(item.kind==='turn'||Math.abs(item.previousYaw===undefined?0:Math.atan2(Math.sin(car.rotation.y-item.previousYaw),Math.cos(car.rotation.y-item.previousYaw)))>.012);
-  const blinkOn=Math.sin(now*.012)>0;
-  (car.userData.turnIndicators||[]).forEach(mat=>{mat.emissive.setHex(indicating&&blinkOn?0xffa000:0x1b0900);mat.color.setHex(indicating&&blinkOn?0xffbd32:0x553000);});
+  const turnDelta=item.previousYaw===undefined?0:Math.atan2(Math.sin(car.rotation.y-item.previousYaw),Math.cos(car.rotation.y-item.previousYaw));
+  const indicating=item.kind==='turn'||Math.abs(turnDelta)>.012,blinkOn=Math.sin(now*.012)>0;
+  (car.userData.turnIndicators||[]).forEach(ind=>{const active=indicating&&(item.kind!=='turn'||(turnDelta>=0?ind.side>0:ind.side<0));ind.material.emissive.setHex(active&&blinkOn?0xffa000:0x1b0900);ind.material.color.setHex(active&&blinkOn?0xffbd32:0x553000);});
   if(item.kind==='loop'){
    // A car that has just left the centre road must finish one complete
    // perimeter circuit before it can enter the centre road again.
