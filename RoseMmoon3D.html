@@ -198,9 +198,9 @@ block(220,.3,220,pave,0,-.2,-30); // Larger ground supports the distant landscap
 
 // Decorative background props removed.
 // main RoseMmoon Fashion boutique — hollow interior, glazed front, and welcoming forecourt
-makeShopShell(16.25,5.5,-27,18,11,8.5,3.05,0xf0a9cc);
-makeShopInterior(16.25,-27,17.6,8.1,0xffe2f1);
-makeShopForecourt(16.25,-18.3,18.5,9.0);
+makeShopShell(16.25,5.5,-27,22,11,8.5,3.05,0xf0a9cc);
+makeShopInterior(16.25,-27,21.6,8.1,0xffe2f1);
+makeShopForecourt(16.25,-18.3,22.5,9.0);
 const fashionDoors=makeShopDoors(16.25,2.35,-22.58);
 function makeShopShell(cx,cy,cz,w,h,d,wallColor){
  const wall=M(wallColor,.72),floor=M(0xffe4f1,.55),roof=M(0xd9a34e,.32,.45),glassPanel=new THREE.MeshStandardMaterial({color:0xffd9ee,roughness:.18,transparent:true,opacity:.5});
@@ -286,9 +286,9 @@ let pendingLogoAssets=2;let cityFinishQueued=false;function logoAssetFinished(){
 // All surrounding houses and extra buildings removed; only the two boutiques remain.
 
 // Rosemoon Handmade boutique, across the boulevard from Fashion — hollow interior and forecourt
-makeShopShell(-16.25,5.5,-27,18,11,8.5,3.05,0xe9a6c9);
-makeShopInterior(-16.25,-27,17.6,8.1,0xfff0f5);
-makeShopForecourt(-16.25,-18.3,18.5,9.0);
+makeShopShell(-16.25,5.5,-27,22,11,8.5,3.05,0xe9a6c9);
+makeShopInterior(-16.25,-27,21.6,8.1,0xfff0f5);
+makeShopForecourt(-16.25,-18.3,22.5,9.0);
 const handmadeDoors=makeShopDoors(-16.25,2.35,-22.58);
 imageLogo('https://d2ol7oe51mr4n9.cloudfront.net/user_3JYbYCHyy3naSeG6RhPtSZPxh49/a972cc2f-ee77-4e6e-926b-1f51a3e218c0.png',3.8,3.8,-16.25,8.15,-22.25);
 function signText(title,subtitle,x,y,z,w,h){const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=320;const ctx=canvas.getContext('2d');ctx.textAlign='center';ctx.shadowColor='rgba(117,22,69,.3)';ctx.shadowBlur=12;ctx.fillStyle='#a51f61';ctx.font='bold 132px Georgia';ctx.fillText(title,512,145);ctx.shadowBlur=0;ctx.fillStyle='#b98232';ctx.font='bold 48px Georgia';ctx.fillText(subtitle,512,235);const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;const material=new THREE.MeshBasicMaterial({map:texture,transparent:true,side:THREE.DoubleSide,toneMapped:false});const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),material);mesh.position.set(x,y,z);scene.add(mesh);}
@@ -1660,7 +1660,7 @@ cityCats.forEach((cat,i)=>{
  w.limbs.forEach(l=>l.armPivot.rotation.z*=Math.max(0,1-dt*5));
  if(!w.roam){w.roam={target:{x:w.g.position.x,z:w.g.position.z},cool:0};w.ambient={next:2+Math.random()*5,action:0,phase:0,glance:0};}
  w.roam.cool-=dt;
- const blockedShop=(x,z)=>((Math.abs(x-16.25)<6.8&&z>-31&&z<-23)||(Math.abs(x+16.25)<6.8&&z>-31&&z<-23));
+ const blockedShop=(x,z)=>((Math.abs(x-16.25)<8.8&&z>-31&&z<-23)||(Math.abs(x+16.25)<8.8&&z>-31&&z<-23));
  if(!w.crossing&&(w.roam.cool<=0||Math.hypot(w.roam.target.x-w.g.position.x,w.roam.target.z-w.g.position.z)<1.3)){
   if(Math.random()<.22){
    const crossing=pedestrianCrossings[Math.floor(Math.random()*pedestrianCrossings.length)],side=w.g.position.x<0?-1:1;
