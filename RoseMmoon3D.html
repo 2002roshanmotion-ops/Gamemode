@@ -1121,9 +1121,22 @@ function buildPerimeterSignal(x,z,faceYaw,offset){
  for(let i=0;i<3;i++){const m=new THREE.MeshStandardMaterial({color:[0x551010,0x4a3100,0x103d18][i],emissive:[0x160000,0x160d00,0x001a00][i]});const bulb=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),m);bulb.position.set(x,4.18-i*.29,z);scene.add(bulb);lights.push(m);}
  trafficSignalMaterials.push({crossing,red:lights[0],amber:lights[1],green:lights[2]});
 }
-// Two signals sit just beyond perimeter corner bends, not along the centre boulevard.
-buildPerimeterSignal(55.5,8,Math.PI,0);
-buildPerimeterSignal(-55.5,-68,0,10);
+// Two perimeter crossings: zebra stripes span the asphalt, with signal poles set safely outside the road edge.
+function buildPerimeterZebra(x,z,orientation){
+ const stripeMat=new THREE.MeshStandardMaterial({color:0xf8f5f7,roughness:.78});
+ const roadWidth=9.5,stripeWidth=.62,stripeGap=.58,stripeCount=7;
+ for(let i=0;i<stripeCount;i++){
+  const along=(i-(stripeCount-1)/2)*(stripeWidth+stripeGap);
+  const stripe=new THREE.Mesh(new THREE.PlaneGeometry(orientation==='vertical'?roadWidth:stripeWidth,orientation==='vertical'?stripeWidth:roadWidth),stripeMat);
+  stripe.rotation.x=-Math.PI/2;
+  stripe.position.set(x+(orientation==='horizontal'?along:0),.155,z+(orientation==='vertical'?along:0));
+  scene.add(stripe);
+ }
+}
+buildPerimeterZebra(56,8,'vertical');
+buildPerimeterZebra(0,-86,'horizontal');
+buildPerimeterSignal(62,8,Math.PI,0);
+buildPerimeterSignal(0,-94,Math.PI/2,10);
 function updateCrossingSignals(now){trafficSignalMaterials.forEach(signal=>{const phase=trafficPhase(signal.crossing,now),red=phase==='red',amber=phase==='amber',green=phase==='green';signal.red.emissive.setHex(red?0xff1600:0x160000);signal.red.color.setHex(red?0xff3030:0x551010);signal.amber.emissive.setHex(amber?0xffb000:0x160d00);signal.amber.color.setHex(amber?0xffc12e:0x4a3100);signal.green.emissive.setHex(green?0x16ff35:0x001a00);signal.green.color.setHex(green?0x42ff68:0x103d18);});}
 for(let i=0;i<6;i++){
  const car=makeCityCar(trafficColors[i][0],trafficColors[i][1]);
