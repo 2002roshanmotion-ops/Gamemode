@@ -1109,7 +1109,8 @@ const trafficLoop=new THREE.CatmullRomCurve3(loopPathPoints,true,'centripetal');
 const trafficLoopLength=trafficLoop.getLength();
 // Two marked pedestrian crossings across the centre boulevard.
 const pedestrianCrossings=[{z:8,offset:0},{z:-68,offset:9}];
-function pedestrianWalkOpen(crossing,now){return ((now/1000+crossing.offset)%18)>=12;}
+function trafficPhase(crossing,now){const t=((now/1000+crossing.offset)%20+20)%20;return t<11?'green':t<14?'amber':'red';}
+function pedestrianWalkOpen(crossing,now){return trafficPhase(crossing,now)==='red';}
 const trafficSignalMaterials=[];
 function buildCrossing(crossing){
  const z=crossing.z;
@@ -1127,18 +1128,20 @@ function buildCrossing(crossing){
   // from either direction along the centre road.
   for(const face of [-1,1]){
    const red=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),new THREE.MeshStandardMaterial({color:0x551010,emissive:0x330000}));
+   const amber=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),new THREE.MeshStandardMaterial({color:0x4a3100,emissive:0x241600}));
    const green=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),new THREE.MeshStandardMaterial({color:0x103d18,emissive:0x001a00}));
-   red.position.set(x,4.12,z+face*.23);green.position.set(x,3.58,z+face*.23);scene.add(red,green);
-   trafficSignalMaterials.push({crossing,red:red.material,green:green.material});
+   red.position.set(x,4.12,z+face*.23);amber.position.set(x,3.85,z+face*.23);green.position.set(x,3.58,z+face*.23);scene.add(red,amber,green);
+   trafficSignalMaterials.push({crossing,red:red.material,amber:amber.material,green:green.material});
   }
  }
 }
 pedestrianCrossings.forEach(buildCrossing);
 function updateCrossingSignals(now){
  trafficSignalMaterials.forEach(signal=>{
-  const walk=pedestrianWalkOpen(signal.crossing,now);
-  signal.red.emissive.setHex(walk?0x330000:0xff1600);signal.red.color.setHex(walk?0x551010:0xff3030);
-  signal.green.emissive.setHex(walk?0x16ff35:0x001a00);signal.green.color.setHex(walk?0x42ff68:0x103d18);
+  const phase=trafficPhase(signal.crossing,now),red=phase==='red',amber=phase==='amber',green=phase==='green';
+  signal.red.emissive.setHex(red?0xff1600:0x160000);signal.red.color.setHex(red?0xff3030:0x551010);
+  signal.amber.emissive.setHex(amber?0xffb000:0x160d00);signal.amber.color.setHex(amber?0xffc12e:0x4a3100);
+  signal.green.emissive.setHex(green?0x16ff35:0x001a00);signal.green.color.setHex(green?0x42ff68:0x103d18);
  });
 }
 for(let i=0;i<6;i++){
@@ -1173,12 +1176,13 @@ function updateCityTraffic(dt,now){
   let crossingStopDistance=Infinity;
   if(item.kind==='straight'){
    for(const crossing of pedestrianCrossings){
-    // Hold before the near edge of the zebra while a pedestrian occupies it.
+    const phase=trafficPhase(crossing,now);
     const occupied=typeof women!=='undefined'&&women.some(w=>
      Math.abs(w.g.position.x)<6.4&&Math.abs(w.g.position.z-crossing.z)<3.6
     );
     const toCrossing=(crossing.z-car.position.z)*forwardZ-6.2;
-    if(occupied&&Math.abs(car.position.x)<5.2&&toCrossing>0&&toCrossing<30){
+    const mustStop=phase==='red'||phase==='amber'||occupied;
+    if(mustStop&&Math.abs(car.position.x)<5.2&&toCrossing>0&&toCrossing<30){
      crossingStopDistance=Math.min(crossingStopDistance,toCrossing);
     }
    }
