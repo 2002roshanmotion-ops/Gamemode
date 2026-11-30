@@ -1118,21 +1118,23 @@ const trafficSignalMaterials=[],pedestrianSignalMaterials=[];
 function buildPerimeterSignal(x,z,faceYaw,offset){
  const crossing={offset},poleMat=M(0x34313a,.42,.1),housing=M(0x191a20,.34,.18),rimMat=M(0x08090c,.28,.25);
  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.085,.13,4.3,12),poleMat);pole.position.set(x,2.15,z);scene.add(pole);
- const signal=new THREE.Group();signal.position.set(x,3.88,z);signal.rotation.y=faceYaw;scene.add(signal);
- const shell=new THREE.Mesh(new THREE.BoxGeometry(.72,1.62,.48),housing);shell.castShadow=true;signal.add(shell);
- // Deep sun visors and recessed lens bezels, facing the correct approach.
- const lights=[];
- const colors=[0xff2929,0xffb52e,0x39ff62],darkColors=[0x551010,0x4a3100,0x103d18],offEmissive=[0x180000,0x160d00,0x001a00];
- for(let i=0;i<3;i++){
-  const y=.49-i*.48;
-  const visor=new THREE.Mesh(new THREE.BoxGeometry(.52,.32,.12),housing);visor.position.set(0,y,.29);signal.add(visor);
-  const bezel=new THREE.Mesh(new THREE.CylinderGeometry(.205,.205,.07,24),rimMat);bezel.rotation.x=Math.PI/2;bezel.position.set(0,y,.265);signal.add(bezel);
-  const m=new THREE.MeshStandardMaterial({color:darkColors[i],emissive:offEmissive[i],emissiveIntensity:2});
-  const lens=new THREE.Mesh(new THREE.SphereGeometry(.145,20,16),m);lens.position.set(0,y,.33);signal.add(lens);lights.push(m);
+ // Four complete signal heads mounted around one shared pole, facing four directions.
+ const headY=3.88,headRadius=.43;
+ for(let direction=0;direction<4;direction++){
+  const signal=new THREE.Group();signal.position.set(x+Math.sin(direction*Math.PI/2)*headRadius,headY,z+Math.cos(direction*Math.PI/2)*headRadius);signal.rotation.y=direction*Math.PI/2;scene.add(signal);
+  const shell=new THREE.Mesh(new THREE.BoxGeometry(.72,1.62,.48),housing);shell.castShadow=true;signal.add(shell);
+  const lights=[],darkColors=[0x551010,0x4a3100,0x103d18],offEmissive=[0x180000,0x160d00,0x001a00];
+  for(let i=0;i<3;i++){
+   const y=.49-i*.48;
+   const visor=new THREE.Mesh(new THREE.BoxGeometry(.52,.32,.12),housing);visor.position.set(0,y,.29);signal.add(visor);
+   const bezel=new THREE.Mesh(new THREE.CylinderGeometry(.205,.205,.07,24),rimMat);bezel.rotation.x=Math.PI/2;bezel.position.set(0,y,.265);signal.add(bezel);
+   const m=new THREE.MeshStandardMaterial({color:darkColors[i],emissive:offEmissive[i],emissiveIntensity:2});
+   const lens=new THREE.Mesh(new THREE.SphereGeometry(.145,20,16),m);lens.position.set(0,y,.33);signal.add(lens);lights.push(m);
+  }
+  const cap=new THREE.Mesh(new THREE.BoxGeometry(.76,.12,.5),housing);cap.position.y=.88;signal.add(cap);
+  const mounting=new THREE.Mesh(new THREE.BoxGeometry(.12,.5,.12),poleMat);mounting.position.set(0,-.12,-.3);signal.add(mounting);
+  trafficSignalMaterials.push({crossing,red:lights[0],amber:lights[1],green:lights[2]});
  }
- const cap=new THREE.Mesh(new THREE.BoxGeometry(.76,.12,.5),housing);cap.position.y=.88;signal.add(cap);
- const mounting=new THREE.Mesh(new THREE.BoxGeometry(.12,.5,.12),poleMat);mounting.position.set(0,-.12,-.3);signal.add(mounting);
- trafficSignalMaterials.push({crossing,red:lights[0],amber:lights[1],green:lights[2]});
 }
 // Two perimeter crossings: zebra stripes span the asphalt, with signal poles set safely outside the road edge.
 function buildPerimeterZebra(x,z,orientation){
@@ -1148,22 +1150,18 @@ function buildPerimeterZebra(x,z,orientation){
 }
 buildPerimeterZebra(56,8,'vertical');
 buildPerimeterZebra(0,-86,'horizontal');
-// Vehicle signals duplicated on both roadside corners of each perimeter crossing.
+// Each crossing has one pole; every pole carries four directional signal heads.
 buildPerimeterSignal(62,8,Math.PI,0);
-buildPerimeterSignal(50,8,0,0);
 buildPerimeterSignal(0,-94,Math.PI/2,10);
-buildPerimeterSignal(0,-78,-Math.PI/2,10);
 // Exactly two centre-road crossings. Put a signal on each roadside,
 // facing opposite traffic directions, with one shared phase per crossing.
 const centreCrossingZ=[17,-55];
 centreCrossingZ.forEach((z,i)=>{
  buildPerimeterZebra(0,z,'vertical');
  const crossing={z,offset:i*4};pedestrianCrossings.push(crossing);
- // Vehicle signal heads on BOTH sides of each approach for clear visibility.
+ // One pole on each side of the crossing, with four-way signal heads.
  buildPerimeterSignal(-6.8,z,-Math.PI/2,crossing.offset);
  buildPerimeterSignal(6.8,z,Math.PI/2,crossing.offset);
- buildPerimeterSignal(-6.8,z+5.2,Math.PI/2,crossing.offset);
- buildPerimeterSignal(6.8,z-5.2,-Math.PI/2,crossing.offset);
  // Pedestrian walk / don't-walk indicators face both pavements at each crossing.
  [-1,1].forEach(side=>{
   const x=side*6.45,boxMat=M(0x25232b,.4,.1);
