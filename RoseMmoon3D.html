@@ -1752,7 +1752,7 @@ cityCats.forEach((cat,i)=>{
  if(!w.motion.gaze){w.motion.gaze={x:0,y:0,targetX:0,targetY:0,next:now+1+Math.random()*2};}
  const gaze=w.motion.gaze;let gazeTarget=null;
  if(w.chat){const partner=w.chat.a===w?w.chat.b:w.chat.a;gazeTarget=partner?.g.position;}
- else if(w.catReact?.remaining>0&&nearest){gazeTarget=nearest.g.position;}
+ else if(w.catReact?.remaining>0){let gazeCat=null,gazeCatDistance=Infinity;cityCats.forEach(cat=>{const d=Math.hypot(cat.g.position.x-w.g.position.x,cat.g.position.z-w.g.position.z);if(d<gazeCatDistance){gazeCatDistance=d;gazeCat=cat;}});if(gazeCat)gazeTarget=gazeCat.g.position;}
  else if(Math.hypot(player.position.x-w.g.position.x,player.position.z-w.g.position.z)<7)gazeTarget=player.position;
  if(gazeTarget){const dx=gazeTarget.x-w.g.position.x,dz=gazeTarget.z-w.g.position.z,yaw=w.g.rotation.y;gaze.targetX=THREE.MathUtils.clamp(dx*Math.cos(yaw)-dz*Math.sin(yaw),-.65,.65)*.035;gaze.targetY=THREE.MathUtils.clamp((gazeTarget.y||1.2)-1.7,-.5,.5)*.018;}
  else if(now>gaze.next){gaze.targetX=(Math.random()-.5)*.035;gaze.targetY=(Math.random()-.5)*.018;gaze.next=now+1.1+Math.random()*3.2;}
