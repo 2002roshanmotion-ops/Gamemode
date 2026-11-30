@@ -1210,13 +1210,9 @@ function buildStoreParking(cx,side){
  // Broad paved parking apron directly in front of each store, separated from its entrance by a pedestrian walkway.
  plane(lotW,lotD,asphalt,cx,lotZ,.035);
  plane(lotW,.9,walk,cx,lotBack-.5,.055);
- // Low curbs frame the lot without blocking cars or pedestrians.
- // Keep the original curb border everywhere except the actual driveway opening.
- const curbGapCenter=cx+side*7.7,curbGapWidth=9.4;
- const curbLeft=cx-lotW/2,curbRight=cx+lotW/2;
- const gapLeft=curbGapCenter-curbGapWidth/2,gapRight=curbGapCenter+curbGapWidth/2;
- if(gapLeft>curbLeft)block(gapLeft-curbLeft,.16,.22,curb,(curbLeft+gapLeft)/2,.12,lotFront);
- if(gapRight<curbRight)block(curbRight-gapRight,.16,.22,curb,(gapRight+curbRight)/2,.12,lotFront);
+ // Low curbs frame the parking lot, with the driveway side fully open.
+ // Remove the curb across the entire driveway-facing edge, not just a small centre section.
+ // Also leave the perimeter-road junction free of raised border pieces.
  block(lotW,.16,.22,curb,cx,.12,lotBack);
  block(.22,.16,lotD,curb,cx-lotW/2,.12,lotZ);
  block(.22,.16,lotD,curb,cx+lotW/2,.12,lotZ);
