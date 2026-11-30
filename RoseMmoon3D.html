@@ -1796,7 +1796,7 @@ cityCats.forEach((cat,i)=>{
   women.forEach(other=>{if(other===w||other.chat||other.chatCooldown>0||other.crossing)return;const gap=Math.hypot(other.g.position.x-w.g.position.x,other.g.position.z-w.g.position.z);if(gap<meetingDistance){meetingDistance=gap;conversationPartner=other;}});
   if(conversationPartner&&Math.random()<dt*.65){
    const duration=4.2+Math.random()*2.2,phase=Math.random()*Math.PI*2;
-   const chatState={a:w,b:conversationPartner,leader:w,timer:duration,phase,elapsed:0,mood:Math.random()<.35?'surprise':'chat'};w.chat=conversationPartner.chat=chatState;
+   const chatState={a:w,b:conversationPartner,leader:w,timer:duration,phase,elapsed:0,mood:Math.random()<.22?'surprise':Math.random()<.32?'laugh':'chat'};w.chat=conversationPartner.chat=chatState;
    
    w.chatCooldown=conversationPartner.chatCooldown=9+Math.random()*7;
    w.pause=conversationPartner.pause=duration;w.lookPhase=conversationPartner.lookPhase=0;
@@ -1810,14 +1810,14 @@ cityCats.forEach((cat,i)=>{
   const faceYaw=Math.atan2(px,pz),turn=Math.atan2(Math.sin(faceYaw-w.g.rotation.y),Math.cos(faceYaw-w.g.rotation.y));
   w.g.rotation.y+=turn*Math.min(1,dt*7);
   const t=talk.phase+talk.elapsed*5.4+(w===talk.leader?0:Math.PI*.8);
-  const cycle=Math.sin(t*.72),laugh=Math.max(0,Math.sin(t*1.7))*Math.max(0,Math.sin(t*.37)),surprise=talk.mood==='surprise'&&talk.timer>2.8;
-  w.body.position.y=Math.abs(Math.sin(t*2.2))*.045+(laugh*.07);
-  w.body.rotation.z=Math.sin(t*.65)*.035+(laugh*.07);
+  const cycle=Math.sin(t*.72),laugh=talk.mood==='laugh'?Math.max(0,Math.sin(t*1.7))*Math.max(0,Math.sin(t*.37)):Math.max(0,Math.sin(t*1.7))*Math.max(0,Math.sin(t*.37))*.3,surprise=talk.mood==='surprise'&&talk.timer>2.8,intro=talk.elapsed<.85;
+  w.body.position.y=Math.abs(Math.sin(t*2.2))*.045+(laugh*.07)+(intro?Math.abs(Math.sin(t*1.5))*.035:0);
+  w.body.rotation.z=Math.sin(t*.65)*.035+(laugh*.07)+(intro?Math.sin(t*1.5)*.025:0);
   w.limbs.forEach((l,idx)=>{
    const side=idx===0?1:-1,gesture=Math.sin(t*(surprise?3.2:2.1)+idx*1.7);
    l.legPivot.rotation.x=Math.sin(t*1.4+idx)*.025*side;
-   l.armPivot.rotation.x=surprise?-.95+gesture*.18:Math.sin(t*2.1+idx*1.3)*-.48-(laugh*.3);
-   l.armPivot.rotation.z=surprise?side*.58+gesture*.18:side*(.12+Math.max(0,gesture)*.65+ laugh*.25);
+   l.armPivot.rotation.x=intro?(idx===0?-.82+Math.sin(t*1.7)*.12:-.22):surprise?-.95+gesture*.18:Math.sin(t*2.1+idx*1.3)*-.48-(laugh*.3);
+   l.armPivot.rotation.z=intro?(idx===0?-.48+Math.sin(t*2.2)*.5:.12):surprise?side*.58+gesture*.18:side*(.12+Math.max(0,gesture)*.65+ laugh*.25);
   });
   if(talk.timer<=0){talk.a.chat=talk.b.chat=null;talk.a.pause=talk.b.pause=.4;talk.a.roam.cool=talk.b.roam.cool=0;}
   return;
