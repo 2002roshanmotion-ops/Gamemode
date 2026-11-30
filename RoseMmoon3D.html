@@ -1107,8 +1107,8 @@ addRoadPathPoint(-56,roadPathTop);
 for(let j=1;j<=12;j++){const a=Math.PI-j*(Math.PI/2/12);addRoadPathPoint(-roadPathX+roadPathRadius*Math.cos(a),roadPathTop+roadPathRadius*Math.sin(a));}
 const trafficLoop=new THREE.CatmullRomCurve3(loopPathPoints,true,'centripetal');
 const trafficLoopLength=trafficLoop.getLength();
-// Two marked pedestrian crossings across the centre boulevard.
-const pedestrianCrossings=[{z:8,offset:0},{z:-68,offset:9}];
+// Five signalized pedestrian crossings spaced along the centre boulevard.
+const pedestrianCrossings=[{z:26,offset:0},{z:8,offset:5},{z:-30,offset:10},{z:-68,offset:15},{z:-86,offset:0}];
 function trafficPhase(crossing,now){const t=((now/1000+crossing.offset)%20+20)%20;return t<11?'green':t<14?'amber':'red';}
 function pedestrianWalkOpen(crossing,now){return trafficPhase(crossing,now)==='red';}
 const trafficSignalMaterials=[];
@@ -1116,22 +1116,23 @@ function buildCrossing(crossing){
  const z=crossing.z;
  const zebraPaint=new THREE.MeshStandardMaterial({color:0xfaf7f7,roughness:.82});
  for(let i=-4;i<=4;i++){
-  // Zebra bars run across the full road, perpendicular to vehicle travel.
   const stripe=new THREE.Mesh(new THREE.PlaneGeometry(9.2,.68),zebraPaint);
   stripe.rotation.x=-Math.PI/2;stripe.position.set(0,.205,z+i*.78);stripe.receiveShadow=true;scene.add(stripe);
  }
- for(const side of [-1,1]){
-  const signalHousing=M(0x24232b,.42,.12);
-  const x=side*6.5,pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,4.1,10),signalHousing);pole.position.set(x,2.05,z);scene.add(pole);
-  const head=new THREE.Mesh(new THREE.BoxGeometry(.62,1.35,.42),signalHousing);head.position.set(x,3.85,z);scene.add(head);
-  // Working red/green lenses on both faces, visible to traffic approaching
-  // from either direction along the centre road.
-  for(const face of [-1,1]){
+ // Four corner poles with signal heads visible to traffic approaching from all directions.
+ for(const sx of [-1,1])for(const sz of [-1,1]){
+  const x=sx*6.5,zz=z+sz*6.1,housing=M(0x24232b,.42,.12);
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,4.1,10),housing);pole.position.set(x,2.05,zz);scene.add(pole);
+  for(const axis of ['z','x'])for(const face of [-1,1]){
+   const head=new THREE.Mesh(new THREE.BoxGeometry(.62,1.35,.42),housing);
+   head.position.set(x,3.85,zz);if(axis==='x')head.rotation.y=Math.PI/2;scene.add(head);
    const red=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),new THREE.MeshStandardMaterial({color:0x551010,emissive:0x330000}));
    const amber=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),new THREE.MeshStandardMaterial({color:0x4a3100,emissive:0x241600}));
    const green=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),new THREE.MeshStandardMaterial({color:0x103d18,emissive:0x001a00}));
-   red.position.set(x,4.12,z+face*.23);amber.position.set(x,3.85,z+face*.23);green.position.set(x,3.58,z+face*.23);scene.add(red,amber,green);
-   trafficSignalMaterials.push({crossing,red:red.material,amber:amber.material,green:green.material});
+   const off=face*.23;
+   if(axis==='z'){red.position.set(x,4.12,zz+off);amber.position.set(x,3.85,zz+off);green.position.set(x,3.58,zz+off);}
+   else{red.position.set(x+off,4.12,zz);amber.position.set(x+off,3.85,zz);green.position.set(x+off,3.58,zz);}
+   scene.add(red,amber,green);trafficSignalMaterials.push({crossing,red:red.material,amber:amber.material,green:green.material});
   }
  }
 }
