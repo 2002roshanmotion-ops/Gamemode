@@ -1070,7 +1070,7 @@ function makeCityCar(color,accentColor){
  add(new THREE.BoxGeometry(2.02,.14,1.25),bodyMat,0,1.12,1.25);
  add(new THREE.BoxGeometry(2.08,.18,.14),trimMat,0,.48,2.23);
  add(new THREE.BoxGeometry(2.08,.18,.14),trimMat,0,.48,-2.23);
- const brakeLights=[];
+ const brakeLights=[],turnIndicators=[];
  for(const side of [-1,1]){
   for(const z of [-1.48,1.48]){
    const front=z>0,steerPivot=new THREE.Group();steerPivot.position.set(side*1.08,.46,z);car.add(steerPivot);
@@ -1081,12 +1081,14 @@ function makeCityCar(color,accentColor){
   }
   add(new THREE.BoxGeometry(.38,.18,.09),lampMat,side*.72,.82,2.27);
   const rear=add(new THREE.BoxGeometry(.38,.2,.1),tailMat,side*.72,.82,-2.27);brakeLights.push(rear);
+  // Amber indicators on all four corners: front and rear, left and right.
+  for(const z of [-2.31,2.31){const indicatorMat=new THREE.MeshStandardMaterial({color:0x553000,emissive:0x1b0900});const indicator=add(new THREE.BoxGeometry(.22,.13,.075),indicatorMat,side*.91,.84,z);turnIndicators.push(indicatorMat);}
   add(new THREE.BoxGeometry(.2,.16,.3),bodyMat,side*1.16,1.18,.68);
  }
  // Front grille, bumpers and mirrors add definition at normal gameplay camera distance.
  add(new THREE.BoxGeometry(.78,.2,.055),trimMat,0,.67,2.29);
  add(new THREE.BoxGeometry(1.72,.08,.08),trimMat,0,.5,-2.3);
- car.userData.wheels=car.userData.wheels||[];car.userData.brakeLights=brakeLights;car.userData.phase=Math.random()*Math.PI*2;
+ car.userData.wheels=car.userData.wheels||[];car.userData.brakeLights=brakeLights;car.userData.turnIndicators=turnIndicators;car.userData.phase=Math.random()*Math.PI*2;
  return car;
 }
 const trafficColors=[[0xe84f91,0xffd4e7],[0xeee8f0,0xd9a34e],[0x8266b4,0xf3d5ff],[0x4f9ca5,0xd8f7f1],[0xd9a34e,0xfff0c2],[0x454653,0xe9d8e8]];
@@ -1111,8 +1113,8 @@ const trafficLoopLength=trafficLoop.getLength();
 // Remove the old centre-road zebra crossings and relocate signals to two perimeter corners.
 const pedestrianCrossings=[];
 function trafficPhase(crossing,now){const t=((now/1000+crossing.offset)%20+20)%20;return t<11?'green':t<14?'amber':'red';}
-function pedestrianWalkOpen(crossing,now){return false;}
-const trafficSignalMaterials=[];
+function pedestrianWalkOpen(crossing,now){return trafficPhase(crossing,now)==='red';}
+const trafficSignalMaterials=[],pedestrianSignalMaterials=[];
 function buildPerimeterSignal(x,z,faceYaw,offset){
  const crossing={offset};const poleMat=M(0x34313a,.42,.1),housing=M(0x24232b,.42,.12);
  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,4.25,10),poleMat);pole.position.set(x,2.12,z);scene.add(pole);
@@ -1142,11 +1144,20 @@ buildPerimeterSignal(0,-94,Math.PI/2,10);
 const centreCrossingZ=[17,-55];
 centreCrossingZ.forEach((z,i)=>{
  buildPerimeterZebra(0,z,'vertical');
- const sharedOffset=i*4;
- buildPerimeterSignal(-6.8,z,-Math.PI/2,sharedOffset);
- buildPerimeterSignal(6.8,z,Math.PI/2,sharedOffset);
+ const crossing={z,offset:i*4};pedestrianCrossings.push(crossing);
+ buildPerimeterSignal(-6.8,z,-Math.PI/2,crossing.offset);
+ buildPerimeterSignal(6.8,z,Math.PI/2,crossing.offset);
+ // Pedestrian walk / don't-walk indicators face both pavements at each crossing.
+ [-1,1].forEach(side=>{
+  const x=side*6.45,boxMat=M(0x25232b,.4,.1);
+  const housing=new THREE.Mesh(new THREE.BoxGeometry(.48,.72,.3),boxMat);housing.position.set(x,2.75,z+side*.65);housing.rotation.y=side<0?-Math.PI/2:Math.PI/2;scene.add(housing);
+  const redMat=new THREE.MeshStandardMaterial({color:0x551010,emissive:0x180000}),walkMat=new THREE.MeshStandardMaterial({color:0x103d18,emissive:0x001800});
+  const redLamp=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),redMat),walkLamp=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),walkMat);
+  redLamp.position.set(x,2.94,z+side*.65);walkLamp.position.set(x,2.58,z+side*.65);scene.add(redLamp,walkLamp);
+  pedestrianSignalMaterials.push({crossing,red:redMat,walk:walkMat});
+ });
 });
-function updateCrossingSignals(now){trafficSignalMaterials.forEach(signal=>{const phase=trafficPhase(signal.crossing,now),red=phase==='red',amber=phase==='amber',green=phase==='green';signal.red.emissive.setHex(red?0xff1600:0x160000);signal.red.color.setHex(red?0xff3030:0x551010);signal.amber.emissive.setHex(amber?0xffb000:0x160d00);signal.amber.color.setHex(amber?0xffc12e:0x4a3100);signal.green.emissive.setHex(green?0x16ff35:0x001a00);signal.green.color.setHex(green?0x42ff68:0x103d18);});}
+function updateCrossingSignals(now){trafficSignalMaterials.forEach(signal=>{const phase=trafficPhase(signal.crossing,now),red=phase==='red',amber=phase==='amber',green=phase==='green';signal.red.emissive.setHex(red?0xff1600:0x160000);signal.red.color.setHex(red?0xff3030:0x551010);signal.amber.emissive.setHex(amber?0xffb000:0x160d00);signal.amber.color.setHex(amber?0xffc12e:0x4a3100);signal.green.emissive.setHex(green?0x16ff35:0x103d18);signal.green.color.setHex(green?0x42ff68:0x103d18);});pedestrianSignalMaterials.forEach(signal=>{const walk=pedestrianWalkOpen(signal.crossing,now);signal.red.emissive.setHex(walk?0x180000:0xff1600);signal.red.color.setHex(walk?0x551010:0xff3030);signal.walk.emissive.setHex(walk?0x16ff35:0x001800);signal.walk.color.setHex(walk?0x42ff68:0x103d18);});}
 for(let i=0;i<6;i++){
  const car=makeCityCar(trafficColors[i][0],trafficColors[i][1]);
  car.scale.setScalar(1.08);scene.add(car);
@@ -1218,6 +1229,10 @@ function updateCityTraffic(dt,now){
   if(item.speedNow<.08)item.speedNow=0;
   const moving=item.speedNow>.22;
   car.userData.brakeLights.forEach(light=>{light.material.emissiveIntensity=shouldBrake?2.4:.65;light.material.color.setHex(shouldBrake?0xff102c:0xff3158);});
+  // Flash all four amber corner indicators while a vehicle is turning.
+  const indicating=(item.kind==='turn'||Math.abs(item.previousYaw===undefined?0:Math.atan2(Math.sin(car.rotation.y-item.previousYaw),Math.cos(car.rotation.y-item.previousYaw)))>.012);
+  const blinkOn=Math.sin(now*.012)>0;
+  (car.userData.turnIndicators||[]).forEach(mat=>{mat.emissive.setHex(indicating&&blinkOn?0xffa000:0x1b0900);mat.color.setHex(indicating&&blinkOn?0xffbd32:0x553000);});
   if(item.kind==='loop'){
    // A car that has just left the centre road must finish one complete
    // perimeter circuit before it can enter the centre road again.
