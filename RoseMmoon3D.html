@@ -958,6 +958,9 @@ const B=new Batch(playerRig);
 // Torso: smooth lathe with a narrow waist and wider hips (flattened front to back); bare midriff, neck, gold waist belt
 B.add(lathe([[.001,.98],[.17,1.0],[.2,1.08],[.17,1.16],[.14,1.26],[.15,1.36],[.17,1.46],[.165,1.6],[.19,1.72],[.15,1.84],[.09,1.94],[.001,1.98]],28),skin,T(0,0,0,1,1,.8));
 B.add(new THREE.CylinderGeometry(.062,.072,.16,14),skin,T(0,2.06,0));
+// Soft anatomical shoulder transitions and clavicle contour, keeping the stylized proportions.
+for(const side of [-1,1])B.add(Sph(.115,18,14),skin,T(side*.235,1.765,-.005,1.05,.92,.9));
+B.add(tube([V3(-.19,1.79,.075),V3(-.12,1.82,.09),V3(0,1.81,.095),V3(.12,1.82,.09),V3(.19,1.79,.075)],.012,14),skin,null);
 ringB(B,.158,.012,1.22,goldTrim,.8);
 
 // Fitted strapless satin bustier: lower band, two bust cups, pearl-edged ruffle, brooch, rose bow with ribbon tails
@@ -999,6 +1002,8 @@ for(const side of [-1,1]){
  LB.add(new THREE.CapsuleGeometry(.072,.31,6,12),skin,T(0,-.23,0));
  LB.add(Sph(.06,12,10),skin,T(0,-.46,0));
  LB.add(new THREE.CapsuleGeometry(.056,.36,6,12),skin,T(0,-.74,0));
+ // Rounded knee contour to soften the joint transition while preserving leg swing.
+ LB.add(Sph(.061,12,10),skin,T(0,-.49,.008,1,.92,.9));
  // flared knee-high patent boot with a rolled cuff, gold ankle strap, criss-cross laces, pointed toe, platform and stiletto
  LB.add(lathe([[.062,-1.0],[.068,-.9],[.072,-.7],[.085,-.5],[.09,-.4]],20),boots,null);
  ringB(LB,.093,.016,-.4,outfitL);
@@ -1019,6 +1024,9 @@ for(const side of [-1,1]){
  AB.add(new THREE.CapsuleGeometry(.05,.22,5,10),skin,T(0,-.2,0));
  AB.add(Sph(.048,10,8),skin,T(0,-.36,0));
  AB.add(new THREE.CapsuleGeometry(.044,.22,5,10),skin,T(0,-.56,0));
+ // Rounded elbow and forearm transitions create a less tube-like arm silhouette.
+ AB.add(Sph(.046,12,10),skin,T(0,-.38,.006,1,.95,.92));
+ AB.add(Sph(.04,12,10),skin,T(0,-.59,.005,1,.95,.9));
  ringB(AB,.078,.03,-.07,outfitL);
  ringB(AB,.072,.022,-.12,outfit);
  bowB(AB,side*.075,-.06,.035,1.0,side*Math.PI/2,outfit,outfitL,.2);
