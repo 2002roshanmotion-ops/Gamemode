@@ -331,26 +331,6 @@ function walkway(w,d,x,z){
 walkway(3.6,112,63.1,-30);walkway(3.6,112,-63.1,-30);
 walkway(112,3.6,0,33.1);walkway(112,3.6,0,-93.1);
 walkway(3.4,96,9.4,-30);walkway(3.4,96,-9.4,-30);
- // Decorative pedestrian railings along the outer and central sidewalks.
- const railMat=M(0xd9a34e,.32,.6),railPostGeo=new THREE.CylinderGeometry(.055,.075,1.05,8),railBarGeo=new THREE.BoxGeometry(1,.065,.065);
- function fenceLine(axis,fixed,start,end,spacing=2.2){
-  for(let p=start;p<=end;p+=spacing){
-   const post=new THREE.Mesh(railPostGeo,railMat);post.position.set(axis==='x'?p:fixed,.62,axis==='x'?fixed:p);scene.add(post);
-  }
-  const length=end-start;
-  for(const y of [.38,.78]){
-   const bar=new THREE.Mesh(railBarGeo,railMat);bar.scale.set(axis==='x'?length:1,1,1);bar.position.set(axis==='x'?(start+end)/2:fixed,y,axis==='x'?fixed:(start+end)/2);if(axis==='z')bar.rotation.y=Math.PI/2;scene.add(bar);
-  }
- }
- // Railings on the outside edge of perimeter pedestrian paths; gaps at crossings.
- fenceLine('z',65,-78,-5);fenceLine('z',65,12,26);
- fenceLine('z',-65,-78,-5);fenceLine('z',-65,12,26);
- fenceLine('x',36,-78,-66);fenceLine('x',36,-60,12);
- fenceLine('x',-36,-78,-66);fenceLine('x',-36,-60,12);
- // Central boulevard walkway railings with breaks at zebra crossings.
- fenceLine('z',11.1,-53,-20);fenceLine('z',11.1,-14,12);
- fenceLine('z',-11.1,-53,-20);fenceLine('z',-11.1,-14,12);
-
 const sidewalkMat=M(0xd98bb8),roadMat=M(0x8f8291,.92),roadLine=M(0xfff5fa,.8),windowGlow=new THREE.MeshStandardMaterial({color:0xffe4f2,emissive:0xff9bcf,emissiveIntensity:.22,roughness:.25});
 // ---- Detail helpers: anything repeated is drawn as ONE instanced mesh, so the extra detail stays light on phones. ----
 const _obj=new THREE.Object3D(),_col=new THREE.Color();
