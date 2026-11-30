@@ -1231,10 +1231,10 @@ function updateCityTraffic(dt,now){
     // Right-hand traffic: heading toward -Z uses -X; heading toward +Z uses +X.
     const lane=direction>0?1.75:-1.75;
     const start=car.position.clone(),startTangent=tangent.clone().normalize();
-    const end=new THREE.Vector3(lane,.025,p.z+(direction>0?-9:9));
+    const end=new THREE.Vector3(lane,.025,p.z+(direction>0?-6:6));
     const endTangent=new THREE.Vector3(0,0,direction>0?-1:1);
     // Compact junction turn: both endpoints are in the right-hand lane.
-    const joinHandle=1.6;
+    const joinHandle=0.85;
     item.kind='turn';item.turnCurve=new THREE.CubicBezierCurve3(
      start,
      start.clone().addScaledVector(startTangent,joinHandle),
@@ -1270,7 +1270,7 @@ function updateCityTraffic(dt,now){
     for(let k=0;k<480;k++){const q=k/480,d=trafficLoop.getPointAt(q).distanceTo(endpoint);if(d<best){best=d;bestProgress=q;}}
     // Merge a short distance ahead along the perimeter, making a direct
     // corner turn instead of a long sweeping loop.
-    bestProgress=(bestProgress+7/trafficLoopLength)%1;
+    bestProgress=(bestProgress+2.5/trafficLoopLength)%1;
     const loopPoint=trafficLoop.getPointAt(bestProgress),loopTangent=trafficLoop.getTangentAt(bestProgress);
     // Right-hand side of the clockwise perimeter lane.
     const end=new THREE.Vector3(loopPoint.x-loopTangent.z*1.65,.025,loopPoint.z+loopTangent.x*1.65);
