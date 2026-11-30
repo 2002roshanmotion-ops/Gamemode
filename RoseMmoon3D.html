@@ -581,19 +581,19 @@ const tunnelSceneStart=scene.children.length;   // used by the tunnel and by the
    mesh.receiveShadow=true;mesh.castShadow=true;scene.add(mesh);
   };
   // Four wide mountain belts frame the city. Their inner toes stay outside the road loop.
-  ridge("x",0,69,111,-145,85,2);
-  ridge("x",0,-69,-111,-145,85,5);
-  ridge("z",0,34,80,-115,115,8);
-  ridge("z",0,-94,-140,-115,115,11);
+  ridge("x",0,75,117,-145,85,2);
+  ridge("x",0,-75,-117,-145,85,5);
+  ridge("z",0,40,86,-115,115,8);
+  ridge("z",0,-100,-146,-115,115,11);
   // Physical collision barriers follow the inner foot of each mountain ridge.
   // These keep the player from walking through the solid-looking terrain while
   // leaving the central city, perimeter road and tunnel entrance accessible.
   if(physicsWorld){
    const barrierHeight=52,barrierY=barrierHeight/2;
-   makeStaticCollider(69,barrierY,-30,2.4,barrierHeight,230);
-   makeStaticCollider(-69,barrierY,-30,2.4,barrierHeight,230);
-   makeStaticCollider(0,barrierY,34,230,barrierHeight,2.4);
-   makeStaticCollider(0,barrierY,-94,230,barrierHeight,2.4);
+   makeStaticCollider(75,barrierY,-30,2.4,barrierHeight,230);
+   makeStaticCollider(-75,barrierY,-30,2.4,barrierHeight,230);
+   makeStaticCollider(0,barrierY,40,230,barrierHeight,2.4);
+   makeStaticCollider(0,barrierY,-100,230,barrierHeight,2.4);
   }
  }
  // No trees, bushes, shrubs or flower beds beneath or in front of the mountain ridges.
