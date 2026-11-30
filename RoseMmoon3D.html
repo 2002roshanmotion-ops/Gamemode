@@ -212,6 +212,8 @@ makeShopInterior(30.3,-27,21.6,8.1,0xffe2f1);
 makeShopForecourt(30.3,-18.3,22.5,9.0);
 const fashionDoors=makeShopDoors(30.3,2.35,-22.58);
 function makeShopShell(cx,cy,cz,w,h,d,wallColor){
+ // Extend the rear of each boutique by a small amount while keeping the front facade fixed.
+ cz-=.6;d+=1.2;
  const wall=M(wallColor,.72),floor=M(0xffe4f1,.55),roof=M(0xd9a34e,.32,.45),glassPanel=new THREE.MeshStandardMaterial({color:0xffd9ee,roughness:.18,transparent:true,opacity:.5});
  const front=cz+d/2,back=cz-d/2,sideX=cx+w/2;
  // Hollow building: solid side/back walls, with a real opening at the front.
