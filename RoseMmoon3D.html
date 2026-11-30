@@ -1063,11 +1063,24 @@ const cityTraffic=[];
 function makeCityCar(color,accentColor){
  const car=new THREE.Group(),bodyMat=M(color,.34,.18),trimMat=M(0x24232b,.42,.12),glassMat=new THREE.MeshStandardMaterial({color:0x9fd4e8,roughness:.16,metalness:.28,transparent:true,opacity:.76}),lampMat=new THREE.MeshStandardMaterial({color:0xfff0c2,emissive:0xffd88a,emissiveIntensity:1.5}),tailMat=new THREE.MeshStandardMaterial({color:0xff3158,emissive:0xff1738,emissiveIntensity:.65});
  const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;car.add(m);return m;};
- // Wider, longer body and a shaped cabin give the vehicles real road-car proportions.
- add(new THREE.BoxGeometry(2.18,.62,4.45),bodyMat,0,.76,0);
- add(new THREE.BoxGeometry(1.82,.78,2.25),glassMat,0,1.42,-.12);
+ // Distinct premium vehicle silhouettes: sedan, coupe, sports car, SUV, executive and hatchback.
+ const style=Math.abs(Math.floor(accentColor%6));
+ const specs=[
+  {body:[2.18,.62,4.45],cab:[1.82,.78,2.25],cabY:1.42,roof:0},
+  {body:[2.12,.52,4.5],cab:[1.72,.58,1.9],cabY:1.28,roof:1},
+  {body:[2.12,.48,4.35],cab:[1.68,.48,1.62],cabY:1.2,roof:2},
+  {body:[2.3,.78,4.55],cab:[1.92,.9,2.5],cabY:1.58,roof:3},
+  {body:[2.2,.64,4.8],cab:[1.86,.76,2.65],cabY:1.44,roof:4},
+  {body:[2.12,.58,4.1],cab:[1.78,.68,1.95],cabY:1.36,roof:5}
+ ][style];
+ add(new THREE.BoxGeometry(...specs.body),bodyMat,0,.76,0);
+ add(new THREE.BoxGeometry(...specs.cab),glassMat,0,specs.cabY,-.12);
  add(new THREE.BoxGeometry(2.02,.14,1.35),bodyMat,0,1.12,-1.12);
  add(new THREE.BoxGeometry(2.02,.14,1.25),bodyMat,0,1.12,1.25);
+ if(style===2){add(new THREE.BoxGeometry(1.45,.12,.34),trimMat,0,1.42,-1.65);add(new THREE.BoxGeometry(1.9,.12,.32),bodyMat,0,.6,1.9);}
+ if(style===3){add(new THREE.BoxGeometry(1.75,.12,.65),trimMat,0,1.98,-.12);add(new THREE.BoxGeometry(2.18,.12,.28),bodyMat,0,1.18,1.95);}
+ if(style===4){add(new THREE.BoxGeometry(1.65,.12,.28),trimMat,0,1.86,-1.25);add(new THREE.BoxGeometry(.12,.62,.12),bodyMat,-.78,1.54,-1.25);add(new THREE.BoxGeometry(.12,.62,.12),bodyMat,.78,1.54,-1.25);}
+ if(style===5){add(new THREE.BoxGeometry(1.55,.1,.22),trimMat,0,1.68,-1.5);}
  add(new THREE.BoxGeometry(2.08,.18,.14),trimMat,0,.48,2.23);
  add(new THREE.BoxGeometry(2.08,.18,.14),trimMat,0,.48,-2.23);
  const brakeLights=[],turnIndicators=[];
@@ -1091,7 +1104,7 @@ function makeCityCar(color,accentColor){
  car.userData.wheels=car.userData.wheels||[];car.userData.brakeLights=brakeLights;car.userData.turnIndicators=turnIndicators;car.userData.phase=Math.random()*Math.PI*2;
  return car;
 }
-const trafficColors=[[0xe84f91,0xffd4e7],[0xeee8f0,0xd9a34e],[0x8266b4,0xf3d5ff],[0x4f9ca5,0xd8f7f1],[0xd9a34e,0xfff0c2],[0x454653,0xe9d8e8]];
+const trafficColors=[[0xe84f91,0xffd4e7],[0xeee8f0,0xd9a34e],[0x8266b4,0xf3d5ff],[0x4f9ca5,0xd8f7f1],[0xd9a34e,0xfff0c2],[0x454653,0xe9d8e8]]; // Six luxury paint/trim pairings.
 // Sample the exact rounded-rectangle road centreline. Its 8.4-unit corner
 // radius is midway between the asphalt inner/outer radii, so cars follow the
 // same smooth perimeter curves as the road instead of approximating corners.
