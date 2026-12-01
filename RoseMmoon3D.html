@@ -30,6 +30,22 @@
  #musicDock #musicTimeline{width:100%}
  #musicPlaylist{top:calc(68px + env(safe-area-inset-top));left:50%;right:auto;transform:translateX(-50%);width:min(380px,calc(100vw - 40px))}
 }
+@media (orientation:portrait) and (max-width:600px){
+ #musicDock{display:none;left:50%;right:auto;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);width:calc(100vw - 170px);min-width:0;max-width:260px;padding:5px 6px;gap:4px;border-radius:13px;font-size:9px;}
+ #musicDock.show{display:flex}
+ #musicDock #musicArtwork{width:26px;height:26px;flex-basis:26px;border-radius:8px}
+ #musicDock #musicTrackInfo{flex:1;min-width:0}
+ #musicDock #musicTitle{font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #musicDock #musicArtist{font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #musicDock #musicControls{gap:1px}
+ #musicDock button{min-width:22px;min-height:25px;padding:0 2px;font-size:10px}
+ #musicDock #musicToggle{width:25px;height:25px;font-size:11px}
+ #musicDock #musicExpand{min-width:18px!important;font-size:12px}
+ #musicDock #musicExtras{display:none}
+ #musicDock.expanded{width:calc(100vw - 170px);max-width:280px;flex-wrap:wrap}
+ #musicDock.expanded #musicExtras{display:flex}
+ #musicPlaylist{left:50%;right:auto;transform:translateX(-50%);top:calc(56px + env(safe-area-inset-top));width:min(300px,calc(100vw - 24px))}
+}
 </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js"}}</script></head>
 <body oncontextmenu="return false"><div id="loading"><div class="loadCard"><h1>RoseMmoon</h1><p id="loadingStatus">Starting the 3D city…</p><div id="loadingTrack"><div id="loadingBar"></div></div><span id="loadingPercent">4%</span><button id="loadRetry" onclick="location.reload()">RELOAD CITY</button></div></div>
 <script>
