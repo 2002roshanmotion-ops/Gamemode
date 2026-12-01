@@ -20,6 +20,16 @@
  #musicDock.expanded{width:min(285px,calc(100vw - 16px))}
  #musicPlaylist{left:auto;right:8px;top:calc(148px + env(safe-area-inset-top));transform:none;width:min(280px,calc(100vw - 16px))}
 }
+
+/* Wide-screen music controls: neatly centered between brand and settings */
+@media (min-width:900px){
+ #musicDock{left:50%;right:auto;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);width:min(440px,calc(100vw - 440px));min-width:360px;gap:9px;padding:8px 11px;border-radius:18px}
+ #musicDock.expanded{width:min(440px,calc(100vw - 440px))}
+ #musicDock #musicExtras{display:flex;flex-wrap:wrap;}
+ #musicDock{flex-wrap:wrap}
+ #musicDock #musicTimeline{width:100%}
+ #musicPlaylist{top:calc(68px + env(safe-area-inset-top));left:50%;right:auto;transform:translateX(-50%);width:min(380px,calc(100vw - 40px))}
+}
 </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js"}}</script></head>
 <body oncontextmenu="return false"><div id="loading"><div class="loadCard"><h1>RoseMmoon</h1><p id="loadingStatus">Starting the 3D city…</p><div id="loadingTrack"><div id="loadingBar"></div></div><span id="loadingPercent">4%</span><button id="loadRetry" onclick="location.reload()">RELOAD CITY</button></div></div>
 <script>
