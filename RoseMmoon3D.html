@@ -1846,6 +1846,7 @@ $('musicMute').onclick=toggleCityMute;
 $('musicVolume').oninput=e=>{cityMusic.volume=Number(e.target.value)/100;if(cityMusic.master&&cityMusic.ctx)cityMusic.master.gain.setTargetAtTime(cityMusic.on&&!cityMusic.muted?cityMusic.volume:0,cityMusic.ctx.currentTime,.06);try{localStorage.setItem('roseCityMusicVolume',String(cityMusic.volume))}catch{}updateMusicUI();};
 try{const savedVol=localStorage.getItem('roseCityMusicVolume');if(savedVol!==null)cityMusic.volume=Math.max(0,Math.min(1,Number(savedVol)));cityMusic.muted=localStorage.getItem('roseCityMusicMuted')==='1';}catch{}
 buildMusicPlaylist();updateMusicUI();
+$('musicDockToggle').onclick=()=>{const dock=$('musicDock'),toggle=$('musicDockToggle');const opened=!dock.classList.contains('show');dock.classList.toggle('show',opened);toggle.classList.toggle('active',opened);toggle.setAttribute('aria-label',opened?'Close music controls':'Open music controls');if(!opened)$('musicPlaylist').classList.remove('show');};
 window.__roseCityStart=()=>{if(started)return;started=true;$('musicDock').classList.add('show');startCityMusic();cameraDistance=19;cameraPitch=.34;$('welcome').style.display='none';$('hud').style.display='block';last=performance.now();};
 $('visit').onclick=()=>location.href=selectedUrl;
 $('back').onclick=()=>{$('shop').style.display='none';open=false};
