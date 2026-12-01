@@ -853,7 +853,7 @@ function addAnimeFace(parent,{x=0,y=0,z=0,scale=1,skinMat,hairMat,irisMat}={}){
  }
  const nose=new THREE.Mesh(new THREE.SphereGeometry(.016*scale,12,10),skinMat);nose.position.set(x,y-.035*scale,z+.055*scale);nose.scale.set(.7,.75,.6);parent.add(nose);
 const noseTip=new THREE.Mesh(new THREE.SphereGeometry(.008*scale,8,6),new THREE.MeshBasicMaterial({color:0xffb39f}));noseTip.position.set(x,y-.045*scale,z+.062*scale);parent.add(noseTip);
-for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.042*scale,12,10),skinMat);ear.position.set(x+side*.19*scale,y-.015*scale,z-.005*scale);ear.scale.set(.65,1,.45);parent.add(ear);const inner=new THREE.Mesh(new THREE.SphereGeometry(.018*scale,10,8),blushMat);inner.position.set(x+side*.195*scale,y-.015*scale,z+.006*scale);inner.scale.set(.6,1,.4);parent.add(inner)}
+for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.042*scale,12,10),skinMat);ear.position.set(x+side*.19*scale,y-.015*scale,z-.125*scale);ear.scale.set(.65,1,.45);parent.add(ear);const inner=new THREE.Mesh(new THREE.SphereGeometry(.018*scale,10,8),blushMat);inner.position.set(x+side*.195*scale,y-.015*scale,z-.113*scale);inner.scale.set(.6,1,.4);parent.add(inner)}
  // Fine facial finishing: cupid's-bow upper lip, soft lip highlight and nose bridge.
  const cupidPts=[new THREE.Vector3(x-.038*scale,y-.105*scale,z+.045*scale),new THREE.Vector3(x-.018*scale,y-.099*scale,z+.05*scale),new THREE.Vector3(x,y-.106*scale,z+.052*scale),new THREE.Vector3(x+.018*scale,y-.099*scale,z+.05*scale),new THREE.Vector3(x+.038*scale,y-.105*scale,z+.045*scale)];
  parent.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cupidPts),12,.0045*scale,5,false),lipMat));
@@ -996,10 +996,10 @@ class Batch{
  add(geo,mat,mx){const g=geo.index?geo.toNonIndexed():geo.clone();if(mx)g.applyMatrix4(mx);let e=this.m.get(mat);if(!e){e=[];this.m.set(mat,e)}e.push(g)}
  flush(){
   for(const [mat,list] of this.m){
-   let n=0;for(const g of list)n+=g.attributes.position.count;
-   const pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2);let o=0;
-   for(const g of list){const c=g.attributes.position.count;pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);if(g.attributes.uv)uv.set(g.attributes.uv.array,o*2);o+=c;g.dispose()}
-   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.BufferAttribute(nor,3));bg.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+   let n=0,vc=false;for(const g of list){n+=g.attributes.position.count;if(g.attributes.color)vc=true}
+   const pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2),col=vc?new Float32Array(n*3).fill(1):null;let o=0;
+   for(const g of list){const c=g.attributes.position.count;pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);if(g.attributes.uv)uv.set(g.attributes.uv.array,o*2);if(vc&&g.attributes.color)col.set(g.attributes.color.array,o*3);o+=c;g.dispose()}
+   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.BufferAttribute(nor,3));bg.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(vc)bg.setAttribute('color',new THREE.BufferAttribute(col,3));
    const mesh=new THREE.Mesh(bg,mat);mesh.castShadow=true;this.parent.add(mesh);
   }
   this.m.clear();
@@ -1012,6 +1012,121 @@ const Sph=(r,w=12,h=9)=>new THREE.SphereGeometry(r,w,h);
 const lathe=(pts,seg)=>new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),seg);
 const tube=(pts,r,seg=40)=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),seg,r,6,false);
 function helix(cx,cy,cz,len,rad,turns,r){const pts=[];for(let k=0;k<=24;k++){const t=k/24,a=t*turns*Math.PI*2,rr2=rad*(1-t*.3);pts.push(V3(cx+Math.cos(a)*rr2,cy-t*len,cz+Math.sin(a)*rr2))}return tube(pts,r,48)}
+// ---- Organic modelling helpers: one continuous skin surface instead of stacked capsules and balls, plus silky hair ribbons ----
+// Monotone cubic (PCHIP) through uniformly spaced control values: smooth like a spline but it never overshoots between stations.
+function pchipU(v,u){
+ const n=v.length;if(u<=0)return v[0];if(u>=n-1)return v[n-1];
+ const i=Math.min(n-2,Math.floor(u)),s=u-i,s2=s*s,s3=s2*s;
+ const sl=k=>{if(k===0)return v[1]-v[0];if(k===n-1)return v[n-1]-v[n-2];const a=v[k]-v[k-1],b=v[k+1]-v[k];return a*b<=0?0:2*a*b/(a+b)};
+ return(2*s3-3*s2+1)*v[i]+(s3-2*s2+s)*sl(i)+(-2*s3+3*s2)*v[i+1]+(s3-s2)*sl(i+1);
+}
+// Loft: smooth surface through elliptical cross-sections. Station = [y, radiusX, radiusZ, centreX, centreZ]. Optional rounded end caps.
+function loft(st,{radial=24,sub=3,capA=0,capB=0,capN=5}={}){
+ const n=st.length,ch=[0,1,2,3,4].map(k=>st.map(r=>r[k]||0)),dir=Math.sign(st[n-1][0]-st[0][0])||1,rings=[];
+ if(capA>0)for(let k=capN;k>=1;k--){const a=k/capN*Math.PI/2,c=Math.cos(a);rings.push([st[0][0]-dir*capA*Math.sin(a),st[0][1]*c,st[0][2]*c,st[0][3],st[0][4]])}
+ for(let i=0;i<=(n-1)*sub;i++){const u=i/sub;rings.push(ch.map(c=>pchipU(c,u)))}
+ if(capB>0)for(let k=1;k<=capN;k++){const a=k/capN*Math.PI/2,c=Math.cos(a);rings.push([st[n-1][0]+dir*capB*Math.sin(a),st[n-1][1]*c,st[n-1][2]*c,st[n-1][3],st[n-1][4]])}
+ const R=rings.length,pos=new Float32Array(R*radial*3),idx=[];
+ for(let i=0;i<R;i++){const [y,rx,rz,cx,cz]=rings[i];for(let j=0;j<radial;j++){const a=j/radial*Math.PI*2,o=(i*radial+j)*3;pos[o]=cx+rx*Math.sin(a);pos[o+1]=y;pos[o+2]=cz+rz*Math.cos(a)}}
+ for(let i=0;i<R-1;i++)for(let j=0;j<radial;j++){const a=i*radial+j,b=i*radial+(j+1)%radial,c=(i+1)*radial+j,d=(i+1)*radial+(j+1)%radial;idx.push(a,c,b,b,c,d)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+ // winding depends on the station order, so check the surface faces outward and flip it if not
+ const mid=Math.floor(R/2),nr=g.attributes.normal.array;let dot=0;
+ for(let j=0;j<radial;j++){const o=(mid*radial+j)*3;dot+=nr[o]*(pos[o]-rings[mid][3])+nr[o+2]*(pos[o+2]-rings[mid][4])}
+ if(dot<0){const ix=g.index.array;for(let k=0;k<ix.length;k+=3){const t=ix[k+1];ix[k+1]=ix[k+2];ix[k+2]=t}g.computeVertexNormals()}
+ return g;
+}
+// Tapered tube with a rounded tip (fingers): thick at the root, slim at the end, no bead-like joints.
+function taperTube(pts,r0,r1,seg=8,radial=7){
+ const curve=new THREE.CatmullRomCurve3(pts),g=new THREE.TubeGeometry(curve,seg,1,radial,false),p=g.attributes.position;
+ for(let i=0;i<=seg;i++){const t=i/seg,c=curve.getPointAt(t),r=THREE.MathUtils.lerp(r0,r1,Math.pow(t,.85));
+  for(let j=0;j<=radial;j++){const k=i*(radial+1)+j;p.setXYZ(k,c.x+(p.getX(k)-c.x)*r,c.y+(p.getY(k)-c.y)*r,c.z+(p.getZ(k)-c.z)*r)}}
+ return g;
+}
+// Smooth a lathe profile (list of [radius,y]) so boots and similar shapes have no faceted rings.
+function smoothProfile(pts,sub=4){
+ const rr=pts.map(p=>p[0]),yy=pts.map(p=>p[1]),out=[];
+ for(let i=0;i<=(pts.length-1)*sub;i++){const u=i/sub;out.push([pchipU(rr,u),pchipU(yy,u)])}
+ return out;
+}
+// Hair: a dark scalp cap under ~80 long, flat, tapering ribbons ("locks") that grow from the crown, follow the skull, then fall in soft shared waves.
+// Per-vertex colour paints the silky look: dark roots, warm mid-lengths, a glossy "angel ring" highlight around the crown and a slow shimmer down the length.
+const HAIR_C=V3(0,2.33,-.03),HAIR_RX=.262,HAIR_RY=.3,HAIR_RZ=.275;
+const hcBase=new THREE.Color(0x5a2c1e),hcLight=new THREE.Color(0xa8622f),hcShine=new THREE.Color(0xe6a56e),hcDeep=new THREE.Color(0x2c130d),_hcol=new THREE.Color();
+const faceZ=(x,y)=>{const t=(y-2.24)/.26,u=x/.199,q=1-t*t-u*u;return .105+(q>0?.148*Math.sqrt(q):0)};
+function shellPt(th,ph,off=0){const s=Math.sin(th);return V3(HAIR_C.x+(HAIR_RX+off)*s*Math.sin(ph),HAIR_C.y+(HAIR_RY+off)*Math.cos(th),HAIR_C.z+(HAIR_RZ+off)*s*Math.cos(ph))}
+function hairNormal(p){
+ const x=(p.x-HAIR_C.x)/(HAIR_RX*HAIR_RX),z=(p.z-HAIR_C.z)/(HAIR_RZ*HAIR_RZ);let y=(p.y-HAIR_C.y)/(HAIR_RY*HAIR_RY);
+ if(p.y<HAIR_C.y)y*=Math.max(0,1+(p.y-HAIR_C.y)/.12);   // below the head the strands hang straight down, so the ribbon faces sideways
+ return V3(x,y,z).normalize();
+}
+function hairCol(t,y,tint,ph){
+ const c=_hcol.copy(hcBase);
+ c.lerp(hcDeep,(1-THREE.MathUtils.smoothstep(t,0,.1))*.55+(tint<0?.4:0));
+ if(tint>0)c.lerp(hcLight,tint*.5);c.lerp(hcLight,t*.1);
+ const ring=Math.exp(-Math.pow((y-2.47)/.05,2))*.5,shimmer=y<2.2?Math.pow(.5+.5*Math.sin(y*10.5+ph*1.4+tint*3),4)*.13:0;
+ c.lerp(hcShine,Math.min(1,ring+shimmer));
+ return c;
+}
+// One flat, slightly curved ribbon along path P with widths W (2 quads across, vertex colours, smooth normals).
+function hairRibbon(P,W,tint,ph,across=2){
+ const n=P.length,m=across+1,pos=new Float32Array(n*m*3),col=new Float32Array(n*m*3),idx=[],T=V3(0,0,0),S=V3(0,0,0),Nn=V3(0,0,0);
+ for(let i=0;i<n;i++){
+  T.subVectors(P[Math.min(n-1,i+1)],P[Math.max(0,i-1)]).normalize();
+  S.crossVectors(T,hairNormal(P[i])).normalize();Nn.crossVectors(S,T).normalize();
+  const c=hairCol(i/(n-1),P[i].y,tint,ph),w=W[i]*.5;
+  for(let j=0;j<=across;j++){const s=j/across*2-1,o=(i*m+j)*3,e=1-.1*s*s;
+   pos[o]=P[i].x+S.x*w*s-Nn.x*w*.35*s*s;pos[o+1]=P[i].y+S.y*w*s-Nn.y*w*.35*s*s;pos[o+2]=P[i].z+S.z*w*s-Nn.z*w*.35*s*s;
+   col[o]=c.r*e;col[o+1]=c.g*e;col[o+2]=c.b*e}
+ }
+ for(let i=0;i<n-1;i++)for(let j=0;j<across;j++){const a=i*m+j,b=a+1,c=a+m,d=c+1;idx.push(a,c,b,b,c,d)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();return g;
+}
+// A lock: follows the skull from the crown (shell part), then a smooth Hermite fall to its end point with a gentle shared wave.
+function hairLock(ph,o){
+ const {off=0,th0=.16,thE=1.5,yEnd=1.1,ex=.42,ez=.34,zc=-.07,end=null,endTan=null,seg1=7,seg2=13,wave=.1,wph=0,wmax=.06,tint=0,clamp=null,tip=.95}=o;
+ const P=[],W=[];
+ for(let i=0;i<=seg1;i++)P.push(shellPt(th0+(thE-th0)*i/seg1,ph,off));
+ const Pa=P[seg1],Ta=V3(0,0,0).subVectors(shellPt(thE+.01,ph,off),Pa).normalize(),E=end||V3(ex*Math.sin(ph),yEnd,zc+ez*Math.cos(ph)),d=Pa.distanceTo(E);
+ Ta.multiplyScalar(d);const Te=endTan?endTan.clone().multiplyScalar(d):V3(0,-d*.9,0);
+ for(let k=1;k<=seg2;k++){
+  const s=k/seg2,s2=s*s,s3=s2*s,h00=2*s3-3*s2+1,h10=s3-2*s2+s,h01=-2*s3+3*s2,h11=s3-s2;
+  const p=V3(h00*Pa.x+h10*Ta.x+h01*E.x+h11*Te.x,h00*Pa.y+h10*Ta.y+h01*E.y+h11*Te.y,h00*Pa.z+h10*Ta.z+h01*E.z+h11*Te.z);
+  const dl=wave*Math.sin((Pa.y-p.y)*7+wph)*THREE.MathUtils.smoothstep(s,0,.4),cx=0,cz=zc,c=Math.cos(dl),sn=Math.sin(dl),dx=p.x-cx,dz=p.z-cz;
+  p.x=cx+dx*c+dz*sn;p.z=cz-dx*sn+dz*c;P.push(p);
+ }
+ if(clamp)P.forEach(p=>clamp(p));
+ const n=P.length;
+ for(let i=0;i<n;i++){const t=i/(n-1),sh=i/seg1,ws=i<=seg1?THREE.MathUtils.lerp(.3,1,THREE.MathUtils.smoothstep(sh,0,1)):1,s=Math.max(0,(i-seg1)/(n-1-seg1));
+  W.push(wmax*(i<=seg1?ws:(1-.12*s)*(1-THREE.MathUtils.smoothstep(s,.8,1)*tip)))}
+ return hairRibbon(P,W,tint,ph);
+}
+function buildHair(b,mat){
+ let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+ // scalp cap (dark) so the head never shows through between the locks
+ const cap=Sph(1,28,20);const cc=cap.attributes.position,col=new Float32Array(cc.count*3);
+ for(let i=0;i<cc.count;i++){const y=cc.getY(i)*(HAIR_RY-.014)+HAIR_C.y,c=_hcol.copy(hcDeep).lerp(hcBase,.5+.4*THREE.MathUtils.clamp((y-2.3)/.3,0,1));col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b}
+ cap.setAttribute('color',new THREE.BufferAttribute(col,3));
+ b.add(cap,mat,T(HAIR_C.x,HAIR_C.y,HAIR_C.z,HAIR_RX-.014,HAIR_RY-.014,HAIR_RZ-.014));
+ // inner mass: wide dark ribbons behind everything for body and depth
+ for(const sg of [-1,1])for(let k=0;k<10;k++){const ph=sg*(50+k*14.4)*Math.PI/180;b.add(hairLock(ph,{off:-.006+(k%2)*.004,thE:1.45,yEnd:1.1+rnd()*.12-.1*(k>5?1:0),ex:.37,ez:.27,zc:-.05,wmax:.16,tint:-1,wave:.08,wph:k+sg}),mat)}
+ // body locks all round the back and sides
+ let layer=0;
+ for(const sg of [-1,1])for(let a=34;a<=180;a+=5.4){
+  const ph=sg*a*Math.PI/180,back=THREE.MathUtils.smoothstep(a,95,180),side=1-back;
+  b.add(hairLock(ph,{off:.012+(layer++%3)*.012,th0:.1,thE:1.5,yEnd:1.45-.45*back+(rnd()-.5)*.12,ex:.43-.03*back,ez:.2+.16*back,zc:-.02-.04*back,wmax:.07+rnd()*.014,wave:.13,wph:a*.05+sg,tint:rnd()<.3?1:0}),mat);
+ }
+ // curtain bangs that sweep over the forehead and fall to the temples, kept just in front of the skin
+ for(let i=0;i<9;i++){
+  const u=(i-4)/4,xe=u*.19,ye=2.41-.04*u*u+Math.sin(i*2.3)*.006,ph=u*.62;
+  b.add(hairLock(ph,{off:(i%2)*.012,th0:.12,thE:1.0,end:V3(xe,ye,faceZ(xe,ye)+.024),endTan:V3(u*.5,-1,-.15).normalize(),seg2:9,wmax:.082,tip:.55,wave:0,tint:i%3===0?1:0,
+   clamp:p=>{if(p.y<2.55)p.z=Math.max(p.z,faceZ(p.x,p.y)+.016)}}),mat);
+ }
+ // long locks framing the face, falling in front of the shoulders
+ for(const k of [-1,1])for(let j=0;j<3;j++){
+  b.add(hairLock(k*(56+j*9)*Math.PI/180,{off:.02+j*.012,th0:.5,thE:1.15,end:V3(k*(.31+.05*j),1.08-.09*j,.2+.025*j),endTan:V3(k*.1,-1,.12).normalize(),seg2:15,wmax:.05,wave:.05,wph:j*2+k,tint:j===1?1:0}),mat);
+ }
+}
 // Real pleats: a lathe whose rings alternate between two radii, with flat shading so every fold is crisp.
 function pleatLathe(profile,pleats,amp){
  const g=lathe(profile,pleats*2),p=g.attributes.position,n=profile.length;
@@ -1049,16 +1164,17 @@ function bowB(b,x,y,z,s,ry,mat,matL,tail=.2){
 const ringB=(b,r,tube2,y,mat,zs=1,x=0,z=0)=>b.add(new THREE.TorusGeometry(r,tube2,8,32),mat,T(x,y,z,1,zs,1,Math.PI/2,0,0));
 
 const player=new THREE.Group();scene.add(player);const playerRig=new THREE.Group();player.add(playerRig);
-const skin=M(0xffd0bd,.55),hair=M(0x6e3a26,.38,.1),hairHi=M(0xa45d34,.35,.1),outfit=M(0xe5197a,.3,.15),outfitL=M(0xff5fa8,.3,.12),boots=M(0xf0237f,.12,.2),bootsDark=M(0xb0105f,.3,.2),goldTrim=M(0xe9bd78,.3,.6),pearl=M(0xfff4fa,.2,.1),gem=M(0xff5fae,.1,.3),silver=M(0xdfe6f2,.25,.8),iris=M(0x8b3f75,.22,.05);
+const skin=M(0xffd0bd,.46),hair=M(0x6e3a26,.38,.1),hairHi=M(0xa45d34,.35,.1),outfit=M(0xe5197a,.3,.15),outfitL=M(0xff5fa8,.3,.12),boots=M(0xf0237f,.12,.2),bootsDark=M(0xb0105f,.3,.2),goldTrim=M(0xe9bd78,.3,.6),pearl=M(0xfff4fa,.2,.1),gem=M(0xff5fae,.1,.3),silver=M(0xdfe6f2,.25,.8),iris=M(0x8b3f75,.22,.05);
+skin.emissive.setHex(0xff9a86);skin.emissiveIntensity=.07;   // a hint of warm light under the skin so it reads soft instead of chalky
+const hairSilk=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.3,metalness:.18,side:THREE.DoubleSide});
 outfit.side=outfitL.side=boots.side=THREE.DoubleSide;
 const B=new Batch(playerRig);
 
-// Torso: smooth lathe with a narrow waist and wider hips (flattened front to back); bare midriff, neck, gold waist belt
-B.add(lathe([[.001,.98],[.17,1.0],[.2,1.08],[.17,1.16],[.14,1.26],[.15,1.36],[.17,1.46],[.165,1.6],[.19,1.72],[.15,1.84],[.09,1.94],[.001,1.98]],28),skin,T(0,0,0,1,1,.8));
-B.add(new THREE.CylinderGeometry(.062,.072,.16,14),skin,T(0,2.06,0));
-// Soft anatomical shoulder transitions and clavicle contour, keeping the stylized proportions.
-for(const side of [-1,1])B.add(Sph(.115,18,14),skin,T(side*.235,1.765,-.005,1.05,.92,.9));
-B.add(tube([V3(-.19,1.79,.075),V3(-.12,1.82,.09),V3(0,1.81,.095),V3(.12,1.82,.09),V3(.19,1.79,.075)],.012,14),skin,null);
+// Torso, shoulders and neck: one smooth lofted surface (narrow waist, wider hips, shoulders sloping into the neck) instead of stacked parts.
+B.add(loft([[.99,.14,.11,0,0],[1.03,.172,.138,0,0],[1.08,.2,.16,0,0],[1.16,.17,.136,0,0],[1.26,.14,.112,0,0],[1.36,.15,.12,0,0],[1.46,.17,.136,0,0],[1.6,.17,.136,0,0],
+ [1.69,.19,.14,0,0],[1.75,.228,.128,0,0],[1.8,.222,.114,0,-.005],[1.85,.168,.098,0,-.005],[1.9,.11,.084,0,0],[1.95,.078,.07,0,.01],[2.0,.063,.064,0,.025],[2.1,.062,.064,0,.03]],{radial:28,sub:3,capA:.03,capB:.04}),skin,null);
+// Head: oval face with a soft jaw and small chin. Above the jaw it follows the old face surface exactly, so the eyes, nose and lips still sit on it.
+B.add(loft([[1.985,.03,.045,0,.15],[2.02,.068,.085,0,.125],[2.06,.11,.11,0,.11],[2.11,.165,.128,0,.105],[2.16,.189,.141,0,.105],[2.24,.199,.148,0,.105],[2.34,.1837,.1366,0,.105],[2.44,.127,.0944,0,.105],[2.47,.095,.07,0,.105]],{radial:32,sub:3,capA:.012,capB:.035}),skin,null);
 ringB(B,.158,.012,1.22,goldTrim,.8);
 
 // Fitted strapless satin bustier: lower band, two bust cups, pearl-edged ruffle, brooch, rose bow with ribbon tails
@@ -1097,13 +1213,10 @@ const limbs=[];
 for(const side of [-1,1]){
  const legPivot=new THREE.Group();legPivot.position.set(side*.11,1.12,0);playerRig.add(legPivot);
  const LB=new Batch(legPivot);
- LB.add(new THREE.CapsuleGeometry(.072,.31,6,12),skin,T(0,-.23,0));
- LB.add(Sph(.06,12,10),skin,T(0,-.46,0));
- LB.add(new THREE.CapsuleGeometry(.056,.36,6,12),skin,T(0,-.74,0));
- // Rounded knee contour to soften the joint transition while preserving leg swing.
- LB.add(Sph(.061,12,10),skin,T(0,-.49,.008,1,.92,.9));
+ // One smooth tapered limb from hip to ankle (thigh into knee into calf) - no joints or beads to show seams while it swings.
+ LB.add(loft([[0,.09,.088,0,0],[-.1,.09,.088,0,0],[-.22,.082,.08,0,0],[-.32,.075,.073,0,0],[-.42,.069,.069,0,0],[-.52,.066,.066,0,0],[-.6,.06,.06,0,0]],{radial:20,sub:3,capA:.06,capB:.02}),skin,null);
  // flared knee-high patent boot with a rolled cuff, gold ankle strap, criss-cross laces, pointed toe, platform and stiletto
- LB.add(lathe([[.062,-1.0],[.068,-.9],[.072,-.7],[.085,-.5],[.09,-.4]],20),boots,null);
+ LB.add(lathe(smoothProfile([[.062,-1.0],[.068,-.9],[.072,-.7],[.085,-.5],[.09,-.4]],5),24),boots,null);
  ringB(LB,.093,.016,-.4,outfitL);
  ringB(LB,.067,.008,-.98,goldTrim);
  for(const yc of [-.92,-.84,-.76,-.68]){const zc=.062+(yc+1)*.0467+.004;for(const k of [-1,1])LB.add(new THREE.BoxGeometry(.004,.07,.003),goldTrim,T(0,yc,zc,1,1,1,0,0,k*.65))}
@@ -1118,55 +1231,33 @@ for(const side of [-1,1]){
  // Arm: bare shoulder with a satin ruffle and a bow on the upper arm, slim limbs, pearl and gold bracelets, hand
  const armPivot=new THREE.Group();armPivot.position.set(side*.25,1.76,0);playerRig.add(armPivot);
  const AB=new Batch(armPivot);
- AB.add(Sph(.06,14,10),skin,null);
- AB.add(new THREE.CapsuleGeometry(.05,.22,5,10),skin,T(0,-.2,0));
- AB.add(Sph(.048,10,8),skin,T(0,-.36,0));
- AB.add(new THREE.CapsuleGeometry(.044,.22,5,10),skin,T(0,-.56,0));
- // Rounded elbow and forearm transitions create a less tube-like arm silhouette.
- AB.add(Sph(.046,12,10),skin,T(0,-.38,.006,1,.95,.92));
- AB.add(Sph(.04,12,10),skin,T(0,-.59,.005,1,.95,.9));
+ // Shoulder cap, upper arm, elbow, forearm, wrist and palm are ONE continuous surface with soft anatomical swells.
+ AB.add(loft([[0,.064,.062,0,0],[-.08,.058,.057,0,0],[-.18,.054,.052,0,0],[-.28,.05,.049,0,0],[-.37,.047,.05,0,.002],[-.46,.05,.048,0,0],[-.56,.045,.043,0,0],[-.63,.04,.038,0,0],[-.66,.039,.037,0,0],[-.72,.037,.034,0,0],
+  [-.76,.04,.028,0,.004],[-.81,.046,.027,0,.012],[-.86,.042,.023,0,.016],[-.9,.028,.016,0,.02]],{radial:22,sub:3,capA:.064,capB:.018}),skin,null);
  ringB(AB,.078,.03,-.07,outfitL);
  ringB(AB,.072,.022,-.12,outfit);
  bowB(AB,side*.075,-.06,.035,1.0,side*Math.PI/2,outfit,outfitL,.2);
  ringB(AB,.048,.011,-.66,goldTrim);
  for(let k=0;k<10;k++){const a=k/10*Math.PI*2;AB.add(Sph(.011,8,6),k%3===0?gem:pearl,T(Math.cos(a)*.054,-.7,Math.sin(a)*.054))}
  // Hand upgrade: palm with individually shaped, slightly curved fingers and a separated thumb.
- AB.add(Sph(.05,16,12),skin,T(0,-.8,.012,.9,1.08,.62));
  const fingerWidths=[.0095,.0105,.0095,.008];
  for(let f=0;f<4;f++){
-  const x=(f-1.5)*.022,reach=[.112,.135,.125,.105][f],spread=(f-1.5)*.012;
+  const x=(f-1.5)*.022,reach=[.112,.135,.125,.105][f],spread=(f-1.5)*.012,w=fingerWidths[f];
   const path=[V3(x,-.855,.028),V3(x+spread*.35,-.895,.038),V3(x+spread,-.855-reach*.72,.04),V3(x+spread*1.15,-.855-reach,.032)];
-  AB.add(tube(path,fingerWidths[f],8),skin,null);
-  AB.add(Sph(fingerWidths[f]*1.25,8,6),skin,T(path[2].x,path[2].y,path[2].z,1,1,1));
+  AB.add(taperTube(path,w*1.2,w*.74),skin,null);
+  AB.add(Sph(w*.74,8,6),skin,T(path[3].x,path[3].y,path[3].z));
  }
  const thumbPath=[V3(side*.032,-.82,.035),V3(side*.055,-.84,.04),V3(side*.072,-.89,.04),V3(side*.08,-.925,.032)];
- AB.add(tube(thumbPath,.011,8),skin,null);
- AB.add(Sph(.012,8,6),skin,T(side*.072,-.89,.04));
+ AB.add(taperTube(thumbPath,.0135,.0095),skin,null);
+ AB.add(Sph(.0095,8,6),skin,T(thumbPath[3].x,thumbPath[3].y,thumbPath[3].z));
  AB.flush();
  limbs.push({legPivot,armPivot,side,hipY:legPivot.position.y});
 }
 
-// Hair: crown, side-swept bangs, big side volume, long wavy back hair with highlights, flowing side locks, ringlets, rose with pearl sprays
-B.add(Sph(.3,24,18),hair,T(0,2.36,-.08,1.06,.95,1.02));
-B.add(Sph(.31,24,18),hair,T(0,2.0,-.22,1.1,1.45,.9));
-B.add(Sph(.3,20,14),hair,T(0,1.55,-.3,1.15,2.4,.6));
-for(const k of [-1,1])B.add(Sph(.1,14,10),hair,T(k*.26,2.15,-.04,.95,1.7,1.1));
-for(let k=0;k<5;k++)B.add(Sph(.1,14,10),hair,T(-.2+k*.1,2.42-.01*Math.abs(k-2),.13,1.05,.4,.65,0,0,(k-2)*.12));
-for(let i=0;i<30;i++){
- const u=i/29-.5,mat=i%3===0?hairHi:hair,len=1.35+.15*Math.sin(i*2.1),pts=[];
- for(let k=0;k<=9;k++){const t=k/9;pts.push(V3(u*.6*(1+t*.6)+Math.sin(t*9+i*1.1)*.06*(.3+t),2.3-t*len,-.2-t*.2+Math.abs(u)*.02))}
- B.add(tube(pts,.027-Math.abs(u)*.008),mat,null);
-}
-for(const k of [-1,1])for(let j=0;j<3;j++){
- const pts=[V3(k*.24,2.3-j*.04,0),V3(k*(.36+.04*j),2.0,-.02),V3(k*(.46+.03*j),1.65,-.05),V3(k*(.44+.02*j),1.3,-.1),V3(k*.38,1.0-j*.03,-.14)];
- B.add(tube(pts,.026),j===1?hairHi:hair,null);
-}
-for(const k of [-1,1])for(let j=0;j<2;j++){
- const pts=[];for(let n=0;n<=9;n++){const t=n/9;pts.push(V3(k*(.2+t*.2+Math.sin(t*10+j*2)*.025),2.32-t*1.4,.06+j*.05+t*.12))}
- B.add(tube(pts,.024),j?hairHi:hair,null);
-}
-for(let i=0;i<8;i++){const u=i/7-.5;B.add(helix(u*.64,.98,-.42+Math.abs(u)*.02,.2,.035,2.5,.015),i%2?hairHi:hair,null)}
-for(const k of [-1,1]){B.add(helix(k*.4,1.02,-.12,.2,.035,2.5,.015),hairHi,null);B.add(helix(k*.47,1.3,-.1,.2,.035,2.5,.015),hair,null)}
+// Hair: see buildHair() - silky ribbon locks over a dark scalp cap (own vertex-coloured material), then the rose and pearl sprays.
+const hairPivot=new THREE.Group();hairPivot.position.set(0,2.2,-.05);playerRig.add(hairPivot);   // the hair swings gently from the nape
+const hairInner=new THREE.Group();hairInner.position.set(0,-2.2,.05);hairPivot.add(hairInner);
+{const HB=new Batch(hairInner);buildHair(HB,hairSilk);HB.flush()}
 roseB(B,.22,2.44,.12,1.7,.3,true);
 for(let i=0;i<9;i++){const a=i/9*Math.PI*1.2-.2;const px=.22+Math.cos(a)*.13,py=2.44+Math.sin(a)*.1;B.add(Sph(.011,8,6),i%3===0?gem:pearl,T(px,py,.1))}
 
@@ -1180,8 +1271,6 @@ for(const k of [-1,1]){
 B.flush();
 
 // Head and face (the anime face from before)
-const faceBase=new THREE.Mesh(new THREE.SphereGeometry(.255,24,20),new THREE.MeshBasicMaterial({color:0xffd0bd}));
-faceBase.position.set(0,2.24,.105);faceBase.scale.set(.78,1.02,.58);playerRig.add(faceBase);
 const playerFaceEyes=addAnimeFace(playerRig,{y:2.24,z:.205,scale:1,skinMat:skin,hairMat:hair,irisMat:iris});
 const playerBlinkState={nextBlink:performance.now()+1800+Math.random()*1800,blinkStart:0};
 // Give every pedestrian the same detailed anime model as the player, with individual outfit colors.
@@ -1782,7 +1871,12 @@ limbs.forEach(l=>{
 });
 playerRig.position.y=moving?Math.abs(Math.sin(gait*2))*(input.run?.045:.026):Math.sin(now*.002)*.008;
 playerRig.rotation.z=moving?THREE.MathUtils.clamp(-x*.055,-.07,.07)+Math.sin(gait)*.018:Math.sin(now*.0014)*.006;
-playerRig.rotation.x=moving?(input.run?.035:.012):Math.sin(now*.0012)*.004;let orbitRadius=cameraDistance,focus=new THREE.Vector3(player.position.x,player.position.y+1.55,player.position.z),camTarget=new THREE.Vector3(player.position.x+Math.sin(cameraYaw)*Math.cos(cameraPitch)*orbitRadius,player.position.y+1.55+Math.sin(cameraPitch)*orbitRadius,player.position.z+Math.cos(cameraYaw)*Math.cos(cameraPitch)*orbitRadius);if(player.position.z<tunnelZone.front&&player.position.z>tunnelZone.back&&Math.abs(player.position.x)<tunnelZone.halfW&&camTarget.z<tunnelZone.front-.5){camTarget.x=THREE.MathUtils.clamp(camTarget.x,-4.2,4.2);camTarget.y=Math.min(camTarget.y,6.4)}const followSmooth=1-Math.exp(-14*dt);camera.position.lerp(camTarget,followSmooth);camera.lookAt(focus);// Decorative scenery animation removed.
+playerRig.rotation.x=moving?(input.run?.035:.012):Math.sin(now*.0012)*.004;
+// Silky hair: trails behind the movement, swings with each step and drifts slowly when she stands still.
+{const hs=moving?(input.run?1:.55):0,k=Math.min(1,dt*7);
+ hairPivot.rotation.x+=((moving?(input.run?.16:.07):0)+Math.sin(now*.0016)*.012+(moving?Math.sin(gait*2)*.02*hs:0)-hairPivot.rotation.x)*k;
+ hairPivot.rotation.z+=((moving?Math.sin(gait)*.05*hs:Math.sin(now*.0011)*.012)-hairPivot.rotation.z)*k}
+let orbitRadius=cameraDistance,focus=new THREE.Vector3(player.position.x,player.position.y+1.55,player.position.z),camTarget=new THREE.Vector3(player.position.x+Math.sin(cameraYaw)*Math.cos(cameraPitch)*orbitRadius,player.position.y+1.55+Math.sin(cameraPitch)*orbitRadius,player.position.z+Math.cos(cameraYaw)*Math.cos(cameraPitch)*orbitRadius);if(player.position.z<tunnelZone.front&&player.position.z>tunnelZone.back&&Math.abs(player.position.x)<tunnelZone.halfW&&camTarget.z<tunnelZone.front-.5){camTarget.x=THREE.MathUtils.clamp(camTarget.x,-4.2,4.2);camTarget.y=Math.min(camTarget.y,6.4)}const followSmooth=1-Math.exp(-14*dt);camera.position.lerp(camTarget,followSmooth);camera.lookAt(focus);// Decorative scenery animation removed.
 // Butterflies fly in individual loops, bank through turns, bob and flap both wings.
 catButterflies.forEach((b,j)=>{
  const t=now*b.speed+b.phase;
