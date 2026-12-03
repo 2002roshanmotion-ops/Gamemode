@@ -825,6 +825,7 @@ const natureTrees=[],birds=[],butterflies=[],cars=[];
 // Removed the extra decorative arch; the main city gate remains.;
 // all-female stylized pedestrians
 // Shared anime-style face details and naturally timed blinking for every girl character.
+const EYE_SIZE=.74;   // eye size relative to the original design
 function addAnimeFace(parent,{x=0,y=0,z=0,scale=1,skinMat,hairMat,irisMat}={}){
  const eyes=[];
  const white=new THREE.MeshBasicMaterial({color:0xfffaff});
@@ -833,20 +834,23 @@ function addAnimeFace(parent,{x=0,y=0,z=0,scale=1,skinMat,hairMat,irisMat}={}){
  const blushMat=new THREE.MeshBasicMaterial({color:0xf28fae,transparent:true,opacity:.38,depthWrite:false});
  const lipMat=new THREE.MeshStandardMaterial({color:0xb94c75,roughness:.6});
  for(const side of [-1,1]){
-  const eye=new THREE.Group();eye.position.set(x+side*.105*scale,y+.035*scale,z+.025*scale);parent.add(eye);eyes.push(eye);
-  const scl=(geo,mat,px,py,pz,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px*scale,py*scale,pz*scale);m.scale.set(sx,sy,sz);eye.add(m);return m};
-  scl(new THREE.SphereGeometry(.068,18,14),white,0,0,0,1,1.12,.38);
-  scl(new THREE.SphereGeometry(.047,18,14),irisMat,side*.006,-.008,.018,.9,1.12,.4);
-  scl(new THREE.SphereGeometry(.028,14,10),ink,side*.006,-.012,.03,.9,1.1,.4);
-  scl(new THREE.SphereGeometry(.014,10,8),shine,-.012,.018,.04,.8,1,.4);
-  scl(new THREE.SphereGeometry(.007,8,8),shine,.018,-.02,.041,.8,1,.4);
-  // Curved upper/lower eyelids, extra lashes and a visible anime eye crease.
-  const upperPts=[new THREE.Vector3(-.073*scale,.012*scale,.016*scale),new THREE.Vector3(-.035*scale,.055*scale,.02*scale),new THREE.Vector3(0,.072*scale,.022*scale),new THREE.Vector3(.035*scale,.055*scale,.02*scale),new THREE.Vector3(.073*scale,.012*scale,.016*scale)];
-  eye.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(upperPts),14,.009*scale,5,false),ink));
-  const lowerPts=[new THREE.Vector3(-.055*scale,-.035*scale,.014*scale),new THREE.Vector3(0,-.052*scale,.018*scale),new THREE.Vector3(.055*scale,-.035*scale,.014*scale)];
-  eye.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lowerPts),8,.0045*scale,5,false),ink));
-  const lashPts=[new THREE.Vector3(-.07*scale,.018*scale,.012*scale),new THREE.Vector3(0,.071*scale,.018*scale),new THREE.Vector3(.07*scale,.02*scale,.012*scale)];
-  eye.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lashPts),10,.007*scale,5,false),ink));
+  const eye=new THREE.Group();eye.position.set(x+side*.105*scale,y+.035*scale,z+.025*scale);eye.userData.baseY=eye.position.y;parent.add(eye);eyes.push(eye);
+  // Everything that makes up the eye lives in "shape", scaled down so the eyes are a natural anime size (they used to be far too big).
+  const shape=new THREE.Group();shape.scale.setScalar(EYE_SIZE);eye.add(shape);
+  const look=new THREE.Group();   // iris, pupil and highlights: this part slides inside the white when she looks around
+  const scl=(geo,mat,px,py,pz,sx=1,sy=1,sz=1,to=shape)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px*scale,py*scale,pz*scale);m.scale.set(sx,sy,sz);to.add(m);return m};
+  scl(new THREE.SphereGeometry(.068,18,14),white,0,0,0,1,1.12,.38);   // shape.children[0] = the white
+  shape.add(look);                                                    // shape.children[1] = the moving iris group
+  scl(new THREE.SphereGeometry(.047,18,14),irisMat,side*.006,-.008,.018,.9,1.12,.4,look);
+  scl(new THREE.SphereGeometry(.028,14,10),ink,side*.006,-.012,.03,.9,1.1,.4,look);     // look.children[1] = pupil
+  scl(new THREE.SphereGeometry(.014,10,8),shine,-.012,.018,.04,.8,1,.4,look);
+  scl(new THREE.SphereGeometry(.007,8,8),shine,.018,-.02,.041,.8,1,.4,look);
+  // Curved upper/lower eyelids, extra lashes and a visible anime eye crease (they close together with the eye).
+  const lid=pts=>shape.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(q=>new THREE.Vector3(q[0]*scale,q[1]*scale,q[2]*scale))),pts.length*3,pts.r*scale,5,false),ink));
+  const upperPts=[[-.073,.012,.016],[-.035,.055,.02],[0,.072,.022],[.035,.055,.02],[.073,.012,.016]];upperPts.r=.0105;lid(upperPts);
+  const lowerPts=[[-.055,-.035,.014],[0,-.052,.018],[.055,-.035,.014]];lowerPts.r=.005;lid(lowerPts);
+  const lashPts=[[-.07,.018,.012],[0,.071,.018],[.07,.02,.012]];lashPts.r=.008;lid(lashPts);
+  const wingPts=[[side*.063,.01,.005],[side*.085,.031,.002],[side*.093,.043,0]];wingPts.r=.0075;lid(wingPts);
   const browPts=[new THREE.Vector3(-.05*scale,.105*scale,0),new THREE.Vector3(0,.12*scale,.006*scale),new THREE.Vector3(.05*scale,.105*scale,0)];
   parent.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(browPts),8,.009*scale,5,false),hairMat));
   const cheek=new THREE.Mesh(new THREE.SphereGeometry(.052,12,8),blushMat);cheek.position.set(x+side*.13*scale,y-.07*scale,z+.014*scale);cheek.scale.set(1,.42,.16);parent.add(cheek);
@@ -859,25 +863,54 @@ for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.042
  parent.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cupidPts),12,.0045*scale,5,false),lipMat));
  const lipHighlight=new THREE.Mesh(new THREE.SphereGeometry(.006*scale,8,6),shine);lipHighlight.position.set(x-.009*scale,y-.11*scale,z+.055*scale);lipHighlight.scale.set(1.5,.5,.5);parent.add(lipHighlight);
  const noseBridge=new THREE.Mesh(new THREE.SphereGeometry(.012*scale,10,8),skinMat);noseBridge.position.set(x,y-.018*scale,z+.048*scale);noseBridge.scale.set(.45,1.5,.45);parent.add(noseBridge);
- // Outer lashes and extra catchlights make the eyes read clearly at normal gameplay distance.
- for(const side of [-1,1]){
-  const wingPts=[new THREE.Vector3(x+side*.168*scale,y+.045*scale,z+.03*scale),new THREE.Vector3(x+side*.19*scale,y+.066*scale,z+.027*scale),new THREE.Vector3(x+side*.198*scale,y+.078*scale,z+.025*scale)];
-  parent.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wingPts),6,.0065*scale,5,false),ink));
-  const catchlight=new THREE.Mesh(new THREE.SphereGeometry(.009*scale,8,6),shine);catchlight.position.set(x+side*.105*scale,y+.052*scale,z+.048*scale);catchlight.scale.set(.65,1,.45);parent.add(catchlight);
- }
  const mouthPts=[new THREE.Vector3(x-.04*scale,y-.105*scale,z+.043*scale),new THREE.Vector3(x,y-.116*scale,z+.05*scale),new THREE.Vector3(x+.04*scale,y-.105*scale,z+.043*scale)];
  parent.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(mouthPts),10,.006*scale,5,false),lipMat));
  const lowerLip=new THREE.Mesh(new THREE.SphereGeometry(.018*scale,10,8),lipMat);lowerLip.position.set(x,y-.118*scale,z+.048*scale);lowerLip.scale.set(1.5,.35,.45);parent.add(lowerLip);
  return eyes;
 }
-function blinkCharacter(eyes,state,now){
- if(now>=state.nextBlink&&!state.blinkStart)state.blinkStart=now;
- if(state.blinkStart){
-  const t=(now-state.blinkStart)/145;
-  const amount=t<.5?Math.max(.06,1-t*1.88):Math.min(1,.06+(t-.5)*1.88);
-  eyes.forEach(e=>e.scale.y=amount);
-  if(t>=1){eyes.forEach(e=>e.scale.y=1);state.blinkStart=0;state.nextBlink=now+2100+Math.random()*3300}
+// Eye animation: natural blinks (fast close, slower open, sometimes a double or sleepy one), the iris slides inside the white with quick
+// darting glances, follows whatever the character looks at, and the eyes squint happily when she smiles at something.
+const eyeLookGroup=e=>e.children[0]&&e.children[0].children[1];
+function eyeLookAt(p,g){   // where to look, as -1..1 (x: left/right, y: down/up) relative to the way the character faces
+ const dx=p.x-g.position.x,dz=p.z-g.position.z,yaw=g.rotation.y,lat=dx*Math.cos(yaw)-dz*Math.sin(yaw),fwd=dx*Math.sin(yaw)+dz*Math.cos(yaw),d=Math.max(.8,Math.hypot(dx,dz));
+ return{x:THREE.MathUtils.clamp(Math.atan2(lat,fwd)/.9,-1,1),y:THREE.MathUtils.clamp(((p.y||1.2)-2.1)/d*1.4,-1,1)};
+}
+function blinkCharacter(eyes,st,now,look){
+ if(!st.init){Object.assign(st,{init:1,gx:0,gy:0,jx:0,jy:0,wx:0,wy:0,nextSacc:now+300,squint:0,again:false,slow:false,last:now})}
+ const dt=Math.min(.06,Math.max(.001,(now-st.last)/1000));st.last=now;const sm=u=>u*u*(3-2*u);
+ if(!st.blinkStart&&now>=st.nextBlink){st.blinkStart=now;st.dur=st.slow?300:130+Math.random()*50}
+ let close=0;
+ if(st.blinkStart){
+  const t=(now-st.blinkStart)/st.dur;
+  close=t<.38?sm(t/.38):t<.48?1:1-sm(Math.min(1,(t-.48)/.52));
+  if(t>=1){st.blinkStart=0;close=0;
+   if(st.again){st.again=false;st.nextBlink=now+2400+Math.random()*3200}
+   else if(Math.random()<.16){st.again=true;st.nextBlink=now+120}
+   else st.nextBlink=now+2000+Math.random()*3400;
+   st.slow=Math.random()<.12}
  }
+ st.squint+=((st.squintTarget||0)-st.squint)*Math.min(1,dt*6);
+ const open=Math.max(.06,(1-.94*close)*(1-.55*st.squint));
+ if(now>=st.nextSacc){   // a quick glance: small jitter around the target, or a new place to wander to
+  st.jx=(Math.random()-.5)*.16;st.jy=(Math.random()-.5)*.12;
+  if(Math.random()<.7){st.wx=(Math.random()-.5)*.7;st.wy=(Math.random()-.5)*.35}else{st.wx=(Math.random()-.5)*1.5;st.wy=(Math.random()-.5)*.6}
+  st.nextSacc=now+500+Math.random()*2300;
+ }
+ const tx=THREE.MathUtils.clamp((look?look.x:st.wx)+st.jx,-1,1),ty=THREE.MathUtils.clamp((look?look.y:st.wy)+st.jy,-1,1),k=1-Math.exp(-dt*20);
+ st.gx+=(tx-st.gx)*k;st.gy+=(ty-st.gy)*k;
+ eyes.forEach((eye,i)=>{
+  eye.scale.y=open;eye.position.y=(eye.userData.baseY||eye.position.y)-(1-open)*.018;
+  const lg=eyeLookGroup(eye);if(!lg)return;
+  lg.position.set(st.gx*.02,st.gy*.019+close*.01,0);
+  const pupil=lg.children[1];if(pupil){const d=1+.09*Math.sin(now*.0011+i*.5)+.2*st.squint;pupil.scale.set(.9*d,1.1*d,.4)}
+ });
+}
+function updatePlayerEyes(now){   // she glances at nearby cats and pedestrians, and smiles at a cat that comes close
+ let best=null,bd=1e9,cat=false;
+ for(const c of cityCats){const d=Math.hypot(c.g.position.x-player.position.x,c.g.position.z-player.position.z);if(d<8&&d<bd){bd=d;best=c.g.position;cat=true}}
+ for(const w of women){const d=Math.hypot(w.g.position.x-player.position.x,w.g.position.z-player.position.z);if(d<6&&d<bd){bd=d;best=w.g.position;cat=false}}
+ playerBlinkState.squintTarget=best&&cat&&bd<2.6?.55:0;
+ blinkCharacter(playerFaceEyes,playerBlinkState,now,best?eyeLookAt(best,player):null);
 }
 // ---- Realistic cat roll ----
 // A real cat first shifts its weight away, flops onto its side and then its back (with a little momentum overshoot), wiggles belly-up with
@@ -1846,7 +1879,7 @@ window.__roseCityStart=()=>{if(started)return;started=true;cameraDistance=19;cam
 $('visit').onclick=()=>location.href=selectedUrl;
 $('back').onclick=()=>{$('shop').style.display='none';open=false};
 $('playCat').onclick=()=>{if(!nearbyPlayCat||!started||open)return;const cat=nearbyPlayCat;if(!cat.ai)cat.ai={mode:'wander',timer:1,target:{x:cat.g.position.x,z:cat.g.position.z},speed:.7,alertCooldown:0};cat.ai.mode='playerPlay';cat.ai.timer=9;cat.ai.alertCooldown=10;cat.ai.playInteraction=true;cat.ai.hopPhase=Math.random()*Math.PI*2;cat.ai.circlePhase=Math.random()*Math.PI*2;$('playCat').classList.add('clicked');setTimeout(()=> $('playCat').classList.remove('clicked'),320);$('playCat').classList.remove('show');$('hint').textContent='Playing with your cat!';};$('enter').onclick=()=>{let fashion=Math.abs(player.position.x-30.3)<1.75&&player.position.z>-25.5&&player.position.z<-21.3;let handmade=Math.abs(player.position.x+30.3)<1.75&&player.position.z>-25.5&&player.position.z<-21.3;if(!fashion&&!handmade)return;selectedShop=fashion?'fashion':'handmade';selectedUrl=fashion?'https://2002roshanmotion-ops.github.io/rosemmoon-fashion/':'https://2002roshanmotion-ops.github.io/Rosemoon/';$('shopTitle').textContent=fashion?'RoseMmoon Fashion':'Rosemoon Handmade';$('shopTag').textContent=fashion?'Let Your Beauty Speak':'Handmade with Love';$('shopDescription').textContent=fashion?'Explore clothing, dresses and fashion collections.':'Explore handmade Fuji wire bouquets.';$('visit').textContent='START SHOPPING';$('shop').style.display='grid';open=true};
-function loop(now){requestAnimationFrame(loop);if(started)blinkCharacter(playerFaceEyes,playerBlinkState,now);let dt=Math.max(0,Math.min((now-last)/1000,.04));last=now;updateCityTraffic(dt,now);if(started&&!open){let x=input.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),y=input.y+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),len=Math.hypot(x,y);if(len>1){x/=len;y/=len}let moveX=0,moveZ=0;if(len>.06){let sp=input.run?12.5:5.8;moveX=x*Math.cos(cameraYaw)+y*Math.sin(cameraYaw);moveZ=-x*Math.sin(cameraYaw)+y*Math.cos(cameraYaw);let targetYaw=Math.atan2(moveX,moveZ),angleDelta=Math.atan2(Math.sin(targetYaw-player.rotation.y),Math.cos(targetYaw-player.rotation.y));player.rotation.y+=angleDelta*Math.min(1,dt*12)}let moving=len>.06,walkRate=input.run?17:8.5,gait=now*.001*walkRate;
+function loop(now){requestAnimationFrame(loop);if(started)updatePlayerEyes(now);let dt=Math.max(0,Math.min((now-last)/1000,.04));last=now;updateCityTraffic(dt,now);if(started&&!open){let x=input.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),y=input.y+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),len=Math.hypot(x,y);if(len>1){x/=len;y/=len}let moveX=0,moveZ=0;if(len>.06){let sp=input.run?12.5:5.8;moveX=x*Math.cos(cameraYaw)+y*Math.sin(cameraYaw);moveZ=-x*Math.sin(cameraYaw)+y*Math.cos(cameraYaw);let targetYaw=Math.atan2(moveX,moveZ),angleDelta=Math.atan2(Math.sin(targetYaw-player.rotation.y),Math.cos(targetYaw-player.rotation.y));player.rotation.y+=angleDelta*Math.min(1,dt*12)}let moving=len>.06,walkRate=input.run?17:8.5,gait=now*.001*walkRate;
 if(physicsWorld&&playerBody){
  const speed=input.run?12.5:5.8;
  if(moving)playerBody.wakeUp();playerBody.velocity.x=moving?moveX*speed:0;playerBody.velocity.z=moving?moveZ*speed:0;if(!moving){playerBody.velocity.x=0;playerBody.velocity.z=0;playerBody.angularVelocity.set(0,0,0)}
@@ -1970,16 +2003,14 @@ cityCats.forEach((cat,i)=>{
  cat.tail.rotation.x=Math.sin(now*.004+cat.phase)*.28+(ai.mode==='escape'?.25:ai.mode==='startle'?.5:ai.mode==='play'||ai.mode==='socialCircle'?Math.sin(now*.02+cat.phase)*.45:ai.mode==='sleep'?.24:ai.mode==='roll'?.15:0);
  cat.tail.rotation.y=Math.sin(now*.003+cat.phase)*.32+(ai.mode==='playerPlay'?Math.sin(now*.022+cat.phase)*.85:ai.mode==='socialCircle'?Math.sin(now*.018+cat.phase)*.7:ai.mode==='play'?Math.sin(now*.016+cat.phase)*.55:ai.mode==='pounce'?Math.sin(now*.02+cat.phase)*.4:ai.mode==='butterfly'?Math.sin(now*.014+cat.phase)*.3:0);
  cat.tail.rotation.z=Math.sin(now*.005+cat.phase)*.2+(ai.mode==='curious'?.18:ai.mode==='startle'?.3:ai.mode==='roll'?Math.sin(now*.01+cat.phase)*.5:ai.mode==='sleep'?.12:0);cat.ears&&cat.ears.forEach((ear,j)=>{ear.mesh.rotation.z=ear.baseZ+Math.sin(now*.006+cat.phase+j*2.4)*.055+(ai.mode==='startle'?ear.side*.12:ai.mode==='sleep'?-.08:ai.mode==='butterfly'?ear.side*.08:0)});if(ai.mode==='sleep'){cat.eyes.forEach(e=>{e.scale.y=.008});cat.wasSleeping=true;}else if(cat.wasSleeping){cat.eyes.forEach(e=>{e.scale.y=e.userData.openScaleY});cat.wasSleeping=false;}blinkCatEyes(cat.eyes,cat.blinkState,now);if(ai.mode==='roll')applyCatRoll(cat,ai,dt,now);else if(ai.rollActive)endCatRoll(cat,ai);if(ai.mode==='rubPlayer'&&playerGap<1.25)cat.g.rotation.y=Math.atan2(player.position.x-cat.g.position.x,player.position.z-cat.g.position.z)+Math.PI;if(['greet','paw','cuddle','wrestle'].includes(ai.mode)&&ai.buddy){const sx=ai.buddy.g.position.x-cat.g.position.x,sz=ai.buddy.g.position.z-cat.g.position.z;cat.g.rotation.y=Math.atan2(sx,sz);if(ai.mode==='cuddle'){cat.g.position.x+=sx*dt*.08;cat.g.position.z+=sz*dt*.08;}if(ai.mode==='wrestle')cat.g.rotation.z=Math.sin(now*.018+cat.phase)*.2;}
-});women.forEach(w=>{blinkCharacter(w.faceEyes,w.blinkState,now);
- // Subtle gaze shifts toward conversation partners, nearby cats/player, and occasional surroundings.
- if(!w.motion.gaze){w.motion.gaze={x:0,y:0,targetX:0,targetY:0,next:now+1+Math.random()*2};}
- const gaze=w.motion.gaze;let gazeTarget=null;
+});women.forEach(w=>{
+ // Eyes: look at the conversation partner, a nearby cat or the player when close, otherwise wander; smile-squint when greeting or reacting to a cat.
+ let gazeTarget=null;
  if(w.chat){const partner=w.chat.a===w?w.chat.b:w.chat.a;gazeTarget=partner?.g.position;}
  else if(w.catReact?.remaining>0){let gazeCat=null,gazeCatDistance=Infinity;cityCats.forEach(cat=>{const d=Math.hypot(cat.g.position.x-w.g.position.x,cat.g.position.z-w.g.position.z);if(d<gazeCatDistance){gazeCatDistance=d;gazeCat=cat;}});if(gazeCat)gazeTarget=gazeCat.g.position;}
  else if(Math.hypot(player.position.x-w.g.position.x,player.position.z-w.g.position.z)<7)gazeTarget=player.position;
- if(gazeTarget){const dx=gazeTarget.x-w.g.position.x,dz=gazeTarget.z-w.g.position.z,yaw=w.g.rotation.y;gaze.targetX=THREE.MathUtils.clamp(dx*Math.cos(yaw)-dz*Math.sin(yaw),-.65,.65)*.035;gaze.targetY=THREE.MathUtils.clamp((gazeTarget.y||1.2)-1.7,-.5,.5)*.018;}
- else if(now>gaze.next){gaze.targetX=(Math.random()-.5)*.035;gaze.targetY=(Math.random()-.5)*.018;gaze.next=now+1.1+Math.random()*3.2;}
- gaze.x+=(gaze.targetX-gaze.x)*Math.min(1,dt*5);gaze.y+=(gaze.targetY-gaze.y)*Math.min(1,dt*4);w.faceEyes.forEach((eye,idx)=>{eye.position.x=(idx===0?-.105:.105)+gaze.x;eye.position.y=2.275+gaze.y;});
+ w.blinkState.squintTarget=(w.greeting||w.catReact?.remaining>0)?.6:0;
+ blinkCharacter(w.faceEyes,w.blinkState,now,gazeTarget?eyeLookAt(gazeTarget,w.g):null);
  // Friendly player greeting: pedestrians occasionally wave when the player passes nearby.
  if(!w.greetingCooldown)w.greetingCooldown=0;w.greetingCooldown=Math.max(0,w.greetingCooldown-dt);
  const playerDistance=Math.hypot(player.position.x-w.g.position.x,player.position.z-w.g.position.z);
